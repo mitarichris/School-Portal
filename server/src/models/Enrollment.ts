@@ -1,0 +1,20 @@
+import mongoose, { Schema, Document } from 'mongoose';
+
+export interface IEnrollment extends Document {
+  studentId: mongoose.Types.ObjectId;
+  courseId: mongoose.Types.ObjectId;
+  enrolledAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const enrollmentSchema = new Schema<IEnrollment>(
+  {
+    studentId: { type: Schema.Types.ObjectId, ref: 'Student', required: true },
+    courseId: { type: Schema.Types.ObjectId, ref: 'Course', required: true },
+    enrolledAt: { type: Date, default: Date.now },
+  },
+  { timestamps: true }
+);
+
+export default mongoose.model<IEnrollment>('Enrollment', enrollmentSchema);
