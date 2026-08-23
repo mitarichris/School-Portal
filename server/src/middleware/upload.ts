@@ -1,6 +1,6 @@
 import multer from 'multer';
 import path from 'path';
-import { v2 as cloudinary } from 'cloudinary';
+import type { UploadApiResponse } from 'cloudinary';
 import { Request, Response, NextFunction } from 'express';
 
 declare global {
@@ -34,18 +34,39 @@ const multerUpload = multer({
   fileFilter,
 });
 
-const uploadToCloudinary = (req: Request, res: Response, next: NextFunction) => {
+let cloudinaryPromise: Promise<typeof import('cloudinary')['v2']> | null = null;
+
+const getCloudinary = () => {
+  if (!cloudinaryPromise) {
+    cloudinaryPromise = import('cloudinary').then(({ v2 }) => {
+      const url = process.env.CLOUDINARY_URL || '';
+      const match = url.match(/^cloudinary:\/\/(\d+):([^@]+)@(.+)$/);
+      if (!match) {
+        throw new Error('CLOUDINARY_URL is not configured. It must look like cloudinary://<api_key>:<api_secret>@<cloud_name>');
+      }
+      v2.config({ api_key: match[1], api_secret: match[2], cloud_name: match[3], secure: true });
+      return v2;
+    });
+  }
+  return cloudinaryPromise;
+};
+
+const uploadToCloudinary = async (req: Request, _res: Response, next: NextFunction) => {
   const file = req.file;
   if (!file) return next();
-  const stream = cloudinary.uploader.upload_stream(
-    { folder: 'schoolhub', resource_type: 'auto' },
-    (error, result) => {
-      if (error || !result) return next(error || new Error('File upload failed'));
-      file.storedUrl = result.secure_url;
-      next();
-    }
-  );
-  stream.end(file.buffer);
+  try {
+    const cloudinary = await getCloudinary();
+    const result = await new Promise<UploadApiResponse>((resolve, reject) => {
+      cloudinary.uploader.upload_stream(
+        { folder: 'schoolhub', resource_type: 'auto' },
+        (error?: Error | null, res?: UploadApiResponse | null) => (error || !res ? reject(error ?? new Error('File upload failed')) : resolve(res))
+      ).end(file.buffer);
+    });
+    file.storedUrl = result.secure_url;
+    next();
+  } catch (err) {
+    next(err);
+  }
 };
 
 export const upload = {
