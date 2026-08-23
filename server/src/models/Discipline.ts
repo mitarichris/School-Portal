@@ -5,6 +5,7 @@ export interface IDiscipline extends Document {
   description?: string;
   severity?: string;
   action?: string;
+  marksDeducted?: number;
   date?: Date;
   studentId: mongoose.Types.ObjectId;
   recordedById?: string;
@@ -18,6 +19,7 @@ const disciplineSchema = new Schema<IDiscipline>(
     description: String,
     severity: String,
     action: String,
+    marksDeducted: Number,
     date: { type: Date, default: Date.now },
     studentId: { type: Schema.Types.ObjectId, ref: 'Student', required: true },
     recordedById: String,

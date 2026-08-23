@@ -1,9 +1,12 @@
+export type Role = 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT' | 'DOS' | 'DOD' | 'BURSAR';
+
 export interface User {
   id: string;
   email: string;
   firstName: string;
   lastName: string;
-  role: 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT';
+  phone?: string;
+  role: Role;
   createdAt?: string;
   student?: Student;
   teacher?: Teacher;
@@ -13,15 +16,21 @@ export interface User {
 export interface Student {
   id: string;
   userId?: string | { id: string; email: string; firstName: string; lastName: string };
+  level?: string;
+  passedLevel?: boolean;
   gender?: string;
   dateOfBirth?: string;
   phone?: string;
   address?: string;
   departmentId?: string | Department;
-  classId?: string | Class;
   parentId?: string | Parent;
-  class?: Class;
+  department?: Department;
   parent?: Parent;
+  submissions?: Submission[];
+  examSubmissions?: ExamSubmission[];
+  results?: StudentResult[];
+  disciplineRemaining?: number;
+  attendance?: Attendance[];
 }
 
 export interface Teacher {
@@ -31,7 +40,7 @@ export interface Teacher {
   phone?: string;
   address?: string;
   hireDate?: string;
-  departmentId?: number;
+  departmentId?: string | Department;
   department?: Department;
   courseIds?: string[] | Course[];
 }
@@ -49,29 +58,9 @@ export interface Department {
   id: string;
   name: string;
   code: string;
+  level?: string;
   description?: string;
-  _count?: { teachers: number; subjects: number };
-}
-
-export interface Class {
-  id: string;
-  name: string;
-  section?: string;
-  room?: string;
-  capacity?: number;
-  departmentId?: string | Department;
-  department?: Department;
-  _count?: { students: number };
-}
-
-export interface Subject {
-  id: string;
-  name: string;
-  code: string;
-  description?: string;
-  credits?: number;
-  departmentId?: number;
-  department?: Department;
+  _count?: { teachers: number; courses: number };
 }
 
 export interface Course {
@@ -80,19 +69,19 @@ export interface Course {
   code: string;
   description?: string;
   credits?: number;
-  semester?: string;
+  term?: string;
+  level?: string;
   teacherId?: string | Teacher;
-  subjectId?: number;
   departmentIds?: string[] | Department[];
   teacher?: Teacher;
-  subject?: Subject;
-  _count?: { enrollments: number; notes: number; assignments: number };
+  departments?: Department[];
+  _count?: { enrollments: number; notes: number; assignments: number; exams: number };
 }
 
 export interface Enrollment {
   id: string;
   studentId: string;
-  courseId?: string;
+  courseId?: string | Course;
   enrolledAt: string;
   student?: Student;
   course?: Course;
@@ -107,10 +96,8 @@ export interface Note {
   fileSize?: number;
   teacherId?: string;
   courseId?: string | Course;
-  subjectId?: string;
   teacher?: Teacher;
   course?: Course;
-  subject?: Subject;
   createdAt: string;
 }
 
@@ -143,6 +130,59 @@ export interface Submission {
   assignment?: Assignment;
 }
 
+export interface ExamSubmission {
+  id: string;
+  fileUrl?: string;
+  content?: string;
+  score?: number;
+  feedback?: string;
+  submittedAt: string;
+  gradedAt?: string;
+  studentId: string;
+  examId: string;
+  student?: Student;
+  exam?: Exam;
+}
+
+export interface RosterEntry {
+  student: {
+    id: string;
+    name: string;
+    level: string;
+    trade: string;
+  };
+  status: 'SUBMITTED' | 'NOT_SUBMITTED';
+  submission: Submission | ExamSubmission | null;
+  passed: ResultStatus | null;
+}
+
+export type ResultStatus = 'NOT_YET_COMPETENT' | 'GOOD' | 'COMPETENT' | 'PENDING';
+
+export interface StudentResult {
+  id: string;
+  type: 'ASSIGNMENT' | 'EXAM';
+  title: string;
+  courseId?: string;
+  courseName?: string;
+  score?: number;
+  maxScore?: number;
+  status: ResultStatus;
+  feedback?: string;
+  fileUrl?: string;
+  submittedAt: string;
+  gradedAt?: string;
+}
+
+export interface StudentResultsPayload {
+  student: {
+    id: string;
+    name: string;
+    level: string;
+    trade: string;
+  };
+  results: StudentResult[];
+}
+
 export interface Exam {
   id: string;
   title: string;
@@ -151,27 +191,31 @@ export interface Exam {
   duration?: number;
   maxScore?: number;
   type?: string;
+  fileUrl?: string;
+  fileType?: string;
+  fileSize?: number;
   teacherId?: string;
   courseId?: string | Course;
-  subjectId?: string;
   teacher?: Teacher;
   course?: Course;
-  subject?: Subject;
+  _count?: { submissions: number };
 }
 
 export interface Mark {
   id: string;
   score: number;
   totalScore?: number;
+  assignmentScore?: number;
+  examScore?: number;
   grade?: string;
   remarks?: string;
   term?: string;
   academicYear?: string;
   studentId: string;
-  subjectId?: string;
-  examId?: number;
+  courseId?: string | Course;
+  examId?: string | Exam;
   student?: Student;
-  subject?: Subject;
+  course?: Course;
   exam?: Exam;
 }
 
@@ -179,9 +223,18 @@ export interface Attendance {
   id: string;
   status: string;
   date: string;
+  term?: string;
   remarks?: string;
   studentId?: string | Student;
+  courseId?: string | Course;
   student?: Student;
+  course?: Course;
+}
+
+export interface DayOff {
+  id: string;
+  date: string;
+  reason?: string;
 }
 
 export interface Discipline {
@@ -190,9 +243,17 @@ export interface Discipline {
   description?: string;
   severity?: string;
   action?: string;
+  marksDeducted?: number;
   date: string;
-  studentId: string;
+  studentId?: string | Student;
+  recordedById?: string;
   student?: Student;
+}
+
+export interface DisciplineSummary {
+  records: Discipline[];
+  totalDeducted: number;
+  remaining: number;
 }
 
 export interface Suggestion {
@@ -213,4 +274,24 @@ export interface Announcement {
   priority?: string;
   createdById: string;
   createdAt: string;
+}
+
+export interface TimetableEntry {
+  id: string;
+  departmentId?: string | Department;
+  level?: string;
+  day: string;
+  startTime: string;
+  endTime: string;
+  courseId?: string | Course;
+  teacherId?: string | Teacher;
+}
+
+export interface TeacherAttendanceRecord {
+  id: string;
+  teacherId?: string | Teacher;
+  date: string;
+  status: 'PRESENT' | 'ABSENT' | 'LATE' | 'LEAVE';
+  term?: string;
+  remarks?: string;
 }

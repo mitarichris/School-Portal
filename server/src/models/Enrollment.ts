@@ -17,4 +17,6 @@ const enrollmentSchema = new Schema<IEnrollment>(
   { timestamps: true }
 );
 
+enrollmentSchema.index({ studentId: 1, courseId: 1 }, { unique: true });
+
 export default mongoose.model<IEnrollment>('Enrollment', enrollmentSchema);

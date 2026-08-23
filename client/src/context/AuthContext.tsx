@@ -57,26 +57,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await api.post('/auth/login', { email, password });
+    const u = normalizeUser(res.data.user);
     localStorage.setItem('token', res.data.token);
-    localStorage.setItem('user', JSON.stringify(res.data.user));
     skipNextFetch.current = true;
     setToken(res.data.token);
-    setUser(normalizeUser(res.data.user));
+    setUser(u);
     setLoading(false);
-  }, []);
-
-  const register = useCallback(async (data: { email: string; password: string; firstName: string; lastName: string; role: string }) => {
-    const res = await api.post('/auth/register', data);
-    localStorage.setItem('token', res.data.token);
-    localStorage.setItem('user', JSON.stringify(res.data.user));
-    skipNextFetch.current = true;
-    setToken(res.data.token);
-    setUser(normalizeUser(res.data.user));
-    setLoading(false);
+    return u;
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

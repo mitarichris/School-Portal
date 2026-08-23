@@ -1,15 +1,40 @@
 import { useState, useEffect } from 'react';
 import api from '../../api/client';
+import PageHeader from '../../components/common/PageHeader';
 import { useAuth } from '../../context/useAuth';
-import { ClipboardList, Upload, CheckCircle, Clock, File } from 'lucide-react';
+import { ClipboardList, Upload, CheckCircle, Clock, File, Eye } from 'lucide-react';
 import type { Assignment, Submission } from '../../types';
 
 interface AssignmentWithStatus extends Assignment {
-  courseName?: string;
   submission?: Submission | null;
 }
 
-export default function Assignments() {
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+function Countdown({ deadline }: { deadline: Date | null }) {
+  const now = useNow();
+  if (!deadline) return null;
+  const diff = deadline.getTime() - now;
+  if (diff <= 0) return <span className="text-xs font-medium text-red-500">Expired</span>;
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
+  const minutes = Math.floor((diff % 3600000) / 60000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return (
+    <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${days === 0 && hours === 0 ? 'text-red-600 bg-red-50' : 'text-sky-700 bg-sky-50'}`}>
+      <Clock size={12} /> {days}d {pad(hours)}h {pad(minutes)}m
+    </span>
+  );
+}
+
+export default function Assignments({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const [assignments, setAssignments] = useState<AssignmentWithStatus[]>([]);
   const [loading, setLoading] = useState(true);
@@ -17,6 +42,7 @@ export default function Assignments() {
   const [submitting, setSubmitting] = useState<string | null>(null);
   const [selected, setSelected] = useState<AssignmentWithStatus | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const now = useNow();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -24,24 +50,23 @@ export default function Assignments() {
         const studentId = user?.student?.id;
         if (!studentId) return;
 
-        const enrollRes = await api.get(`/enrollments/student/${studentId}`);
-        const enrollments = enrollRes.data.enrollments || [];
-
-        const allAssignments: AssignmentWithStatus[] = [];
-        for (const enrollment of enrollments) {
-          const courseId = enrollment.courseId || enrollment.course?.id;
-          if (!courseId) continue;
-          const aRes = await api.get(`/assignments/course/${courseId}`);
-          const list = aRes.data.assignments || [];
-          for (const a of list) {
-            allAssignments.push({
-              ...a,
-              courseName: enrollment.course?.name || 'Unknown',
-              submission: null,
-            });
+        const [aRes, sRes] = await Promise.all([
+          api.get('/assignments'),
+          api.get(`/students/${studentId}`).catch(() => ({ data: { student: { submissions: [] } } })),
+        ]);
+        const submissions = sRes.data.student?.submissions || [];
+        const submissionMap: Record<string, Submission> = {};
+        for (const sub of submissions) {
+          const subAssignment = sub.assignmentId as unknown;
+          if (subAssignment && typeof subAssignment === 'object' && (subAssignment as { id?: string }).id) {
+            submissionMap[(subAssignment as { id: string }).id] = sub;
           }
         }
-        setAssignments(allAssignments);
+        const list = (aRes.data.assignments || []).map((a: Assignment) => ({
+          ...a,
+          submission: submissionMap[a.id] || null,
+        }));
+        setAssignments(list);
       } catch {
         setError('Failed to load assignments');
       } finally {
@@ -55,11 +80,7 @@ export default function Assignments() {
     if (!file) return;
     setSubmitting(assignmentId);
     try {
-      const studentId = user?.student?.id;
-      if (!studentId) return;
-
       const fd = new FormData();
-      fd.append('studentId', studentId);
       fd.append('file', file);
 
       const res = await api.post(`/assignments/${assignmentId}/submit`, fd);
@@ -79,19 +100,11 @@ export default function Assignments() {
     }
   };
 
-  const isOverdue = (dueDate?: string) => {
-    if (!dueDate) return false;
-    return new Date(dueDate) < new Date();
-  };
-
   if (loading) return <div className="p-6 text-slate-500">Loading assignments...</div>;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <ClipboardList className="text-indigo-600" size={28} />
-        <h1 className="text-2xl font-bold text-slate-900">Assignments</h1>
-      </div>
+      {!embedded && <PageHeader icon={ClipboardList} title="Assignments" subtitle="Work due for your courses" />}
 
       {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
 
@@ -103,6 +116,7 @@ export default function Assignments() {
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Title</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Course</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Due Date</th>
+                <th className="text-left p-4 text-sm font-medium text-slate-500">Countdown</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Status</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Score</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Actions</th>
@@ -111,14 +125,22 @@ export default function Assignments() {
             <tbody className="divide-y divide-slate-200">
               {assignments.map((a) => {
                 const submitted = !!a.submission;
-                const overdue = isOverdue(a.dueDate) && !submitted;
+                const due = a.dueDate ? new Date(a.dueDate) : null;
+                const expired = due ? due.getTime() < now : false;
+                const courseName = a.courseId && typeof a.courseId === 'object' ? a.courseId.name : 'Unknown';
                 return (
                   <tr key={a.id} className="hover:bg-slate-50">
                     <td className="p-4 text-sm font-medium text-slate-900">{a.title}</td>
-                    <td className="p-4 text-sm text-slate-600">{a.courseName}</td>
+                    <td className="p-4 text-sm text-slate-600">{courseName}</td>
                     <td className="p-4 text-sm text-slate-600">
                       {a.dueDate ? new Date(a.dueDate).toLocaleDateString() : '-'}
-                      {overdue && <span className="ml-2 text-xs text-red-500">Overdue</span>}
+                    </td>
+                    <td className="p-4">
+                      {submitted ? (
+                        <span className="text-xs text-slate-400">Submitted</span>
+                      ) : (
+                        <Countdown deadline={due} />
+                      )}
                     </td>
                     <td className="p-4">
                       {submitted ? (
@@ -133,25 +155,50 @@ export default function Assignments() {
                     </td>
                     <td className="p-4 text-sm text-slate-600">
                       {a.submission?.score != null ? `${a.submission.score}${a.maxScore ? `/${a.maxScore}` : ''}` : '-'}
+                      {a.submission?.fileUrl && (
+                        <a
+                          href={a.submission.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block text-xs text-sky-600 hover:text-sky-800 underline mt-1"
+                        >
+                          Submitted file
+                        </a>
+                      )}
                     </td>
                     <td className="p-4">
-                      {!submitted ? (
-                        <button
-                          onClick={() => setSelected(a)}
-                          className="flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-800 transition-colors"
-                        >
-                          <Upload size={16} /> Submit
-                        </button>
-                      ) : (
-                        <span className="text-sm text-slate-400">Done</span>
-                      )}
+                      <div className="flex items-center gap-3">
+                        {a.fileUrl && (
+                          <a
+                            href={a.fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1 text-sm text-sky-600 hover:text-sky-800 transition-colors"
+                            title="Review for studying"
+                          >
+                            <Eye size={16} /> Review
+                          </a>
+                        )}
+                        {submitted ? (
+                          <span className="text-sm text-slate-400">Done</span>
+                        ) : expired ? (
+                          <span className="text-sm text-slate-400">Missed</span>
+                        ) : (
+                          <button
+                            onClick={() => setSelected(a)}
+                            className="flex items-center gap-1 text-sm text-sky-600 hover:text-sky-800 transition-colors"
+                          >
+                            <Upload size={16} /> Submit
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
               })}
               {assignments.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-4 text-center text-sm text-slate-500">No assignments found</td>
+                  <td colSpan={7} className="p-4 text-center text-sm text-slate-500">No assignments found</td>
                 </tr>
               )}
             </tbody>
@@ -162,13 +209,15 @@ export default function Assignments() {
       {selected && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={() => { setSelected(null); setFile(null); }}>
           <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md mx-4" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-slate-900">Submit: {selected.title}</h3>
+            <h3 className="text-lg font-semibold text-slate-900">
+              Submit: {selected.title}
+            </h3>
             {selected.description && (
               <p className="text-sm text-slate-600 mt-2">{selected.description}</p>
             )}
             <div className="mt-4">
               <label className="block text-sm font-medium text-slate-700 mb-1">File</label>
-              <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-indigo-400 transition-colors">
+              <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-sky-400 transition-colors">
                 <File size={20} className="text-slate-400" />
                 <span className="text-sm text-slate-500">
                   {file ? file.name : 'Click to browse files'}
@@ -191,7 +240,7 @@ export default function Assignments() {
               <button
                 onClick={() => handleSubmit(selected.id)}
                 disabled={!file || submitting === selected.id}
-                className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-sky-600 text-white rounded-lg text-sm font-medium hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
               >
                 {submitting === selected.id ? (
                   'Submitting...'

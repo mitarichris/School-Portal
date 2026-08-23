@@ -6,12 +6,25 @@ import Student from './models/Student';
 import Teacher from './models/Teacher';
 import Parent from './models/Parent';
 import Department from './models/Department';
-import Class from './models/Class';
-import Subject from './models/Subject';
 import Course from './models/Course';
 import Enrollment from './models/Enrollment';
 
 dotenv.config();
+
+const SUBJECTS = [
+  { prefix: 'KIN', name: 'Kinyarwanda', qualification: 'BA in Kinyarwanda' },
+  { prefix: 'ENG', name: 'English', qualification: 'BA in English' },
+  { prefix: 'MAT', name: 'Mathematics', qualification: 'BSc in Mathematics' },
+  { prefix: 'PHY', name: 'Physics', qualification: 'BSc in Physics' },
+];
+
+const LEVELS = ['Level 3', 'Level 4', 'Level 5'];
+const TRADES = [
+  { code: 'SWD', name: 'Software Development' },
+  { code: 'NIT', name: 'Networking and Internet Technology' },
+  { code: 'CSA', name: 'Computer System and Architecture' },
+  { code: 'MUP', name: 'Multimedia and Production' },
+];
 
 async function main() {
   await mongoose.connect(process.env.DATABASE_URL!);
@@ -21,13 +34,25 @@ async function main() {
 
   const adminUser = await User.findOneAndUpdate(
     { email: 'admin@schoolhub.com' },
-    { $setOnInsert: { email: 'admin@schoolhub.com', password: hashedPassword, firstName: 'System', lastName: 'Admin', role: 'ADMIN' } },
+    { $setOnInsert: { email: 'admin@schoolhub.com', password: hashedPassword, role: 'ADMIN' }, $set: { firstName: 'Admin', lastName: 'User', phone: '+250788000001' } },
     { upsert: true, new: true }
   );
 
-  const teacherUser = await User.findOneAndUpdate(
-    { email: 'teacher@schoolhub.com' },
-    { $setOnInsert: { email: 'teacher@schoolhub.com', password: hashedPassword, firstName: 'John', lastName: 'Teacher', role: 'TEACHER' } },
+  await User.findOneAndUpdate(
+    { email: 'dos@schoolhub.com' },
+    { $setOnInsert: { email: 'dos@schoolhub.com', password: hashedPassword, firstName: 'Dean', lastName: 'Of Studies', role: 'DOS' }, $set: { phone: '+250788000002' } },
+    { upsert: true, new: true }
+  );
+
+  await User.findOneAndUpdate(
+    { email: 'dod@schoolhub.com' },
+    { $setOnInsert: { email: 'dod@schoolhub.com', password: hashedPassword, firstName: 'Dean', lastName: 'Of Discipline', role: 'DOD' }, $set: { phone: '+250788000003' } },
+    { upsert: true, new: true }
+  );
+
+  await User.findOneAndUpdate(
+    { email: 'bursar@schoolhub.com' },
+    { $setOnInsert: { email: 'bursar@schoolhub.com', password: hashedPassword, firstName: 'Bursar', lastName: 'School', role: 'BURSAR' }, $set: { phone: '+250788000004' } },
     { upsert: true, new: true }
   );
 
@@ -43,59 +68,56 @@ async function main() {
     { upsert: true, new: true }
   );
 
-  const scienceDept = await Department.findOneAndUpdate(
-    { code: 'SCI' },
-    { $setOnInsert: { name: 'Science', code: 'SCI', description: 'Science Department' } },
-    { upsert: true, new: true }
-  );
+  const departments: Record<string, any> = {};
+  for (const trade of TRADES) {
+    departments[trade.code] = await Department.findOneAndUpdate(
+      { code: trade.code },
+      { $setOnInsert: { name: trade.name, code: trade.code, description: trade.name + ' Trade' } },
+      { upsert: true, new: true }
+    );
+  }
 
-  const mathDept = await Department.findOneAndUpdate(
-    { code: 'MATH' },
-    { $setOnInsert: { name: 'Mathematics', code: 'MATH', description: 'Mathematics Department' } },
-    { upsert: true, new: true }
-  );
+  let teacherCount = 0;
+  let courseCount = 0;
 
-  const class10 = await Class.findOneAndUpdate(
-    { name: 'Grade 10' },
-    { $setOnInsert: { name: 'Grade 10', section: 'A', capacity: 40 } },
-    { upsert: true, new: true }
-  );
+  for (const level of LEVELS) {
+    const levelNum = level.replace('Level ', '');
 
-  const class11 = await Class.findOneAndUpdate(
-    { name: 'Grade 11' },
-    { $setOnInsert: { name: 'Grade 11', section: 'A', capacity: 35 } },
-    { upsert: true, new: true }
-  );
+    for (const trade of TRADES) {
+      for (const subject of SUBJECTS) {
+        const courseCode = `${subject.prefix}${levelNum}-${trade.code}`;
+        const courseName = `${subject.name} ${level} ${trade.code}`;
 
-  const physics = await Subject.findOneAndUpdate(
-    { code: 'PHY' },
-    { $setOnInsert: { name: 'Physics', code: 'PHY', description: 'Physics', credits: 4, departmentId: scienceDept._id } },
-    { upsert: true, new: true }
-  );
+        const existingCourse = await Course.findOne({ code: courseCode });
+        if (existingCourse) {
+          courseCount++;
+          continue;
+        }
 
-  const chemistry = await Subject.findOneAndUpdate(
-    { code: 'CHEM' },
-    { $setOnInsert: { name: 'Chemistry', code: 'CHEM', description: 'Chemistry', credits: 4, departmentId: scienceDept._id } },
-    { upsert: true, new: true }
-  );
+        const userEmail = `${subject.prefix.toLowerCase()}${levelNum}${trade.code.toLowerCase()}@schoolhub.com`;
+        const user = await User.findOneAndUpdate(
+          { email: userEmail },
+          { $setOnInsert: { email: userEmail, password: hashedPassword, firstName: 'Teacher', lastName: `${subject.name} ${level} ${trade.code}`, role: 'TEACHER' } },
+          { upsert: true, new: true }
+        );
 
-  const algebra = await Subject.findOneAndUpdate(
-    { code: 'ALG' },
-    { $setOnInsert: { name: 'Algebra', code: 'ALG', description: 'Algebra', credits: 3, departmentId: mathDept._id } },
-    { upsert: true, new: true }
-  );
+        const teacher = await Teacher.findOneAndUpdate(
+          { userId: user._id },
+          { $setOnInsert: { userId: user._id, qualification: subject.qualification, departmentId: departments[trade.code]._id } },
+          { upsert: true, new: true }
+        );
 
-  await Teacher.findOneAndUpdate(
-    { userId: teacherUser._id },
-    { $setOnInsert: { userId: teacherUser._id, qualification: 'PhD in Physics', departmentId: scienceDept._id } },
-    { upsert: true, new: true }
-  );
+        await Course.findOneAndUpdate(
+          { code: courseCode },
+          { $setOnInsert: { name: courseName, code: courseCode, level, departmentIds: [departments[trade.code]._id], teacherId: teacher._id } },
+          { upsert: true, new: true }
+        );
 
-  await Student.findOneAndUpdate(
-    { userId: studentUser._id },
-    { $setOnInsert: { userId: studentUser._id, classId: class10._id, gender: 'Female' } },
-    { upsert: true, new: true }
-  );
+        teacherCount++;
+        courseCount++;
+      }
+    }
+  }
 
   const parent = await Parent.findOneAndUpdate(
     { userId: parentUser._id },
@@ -105,27 +127,16 @@ async function main() {
 
   await Student.findOneAndUpdate(
     { userId: studentUser._id },
-    { parentId: parent._id }
+    { $setOnInsert: { userId: studentUser._id, gender: 'Female', parentId: parent._id } },
+    { upsert: true, new: true }
   );
 
-  const course1 = await Course.create({
-    name: 'Physics 101', code: 'PHY101', description: 'Intro to Physics', credits: 4,
-    semester: 'Semester 1', teacherId: (await Teacher.findOne({ userId: teacherUser._id }))!._id, subjectId: physics._id,
-  });
-
-  const course2 = await Course.create({
-    name: 'Chemistry 101', code: 'CHEM101', description: 'Intro to Chemistry', credits: 4,
-    semester: 'Semester 1', teacherId: (await Teacher.findOne({ userId: teacherUser._id }))!._id, subjectId: chemistry._id,
-  });
-
-  await Enrollment.create({
-    studentId: (await Student.findOne({ userId: studentUser._id }))!._id,
-    courseId: course1._id,
-  });
-
   console.log('Seed data created successfully');
+  console.log(`Created ${teacherCount} teachers and ${courseCount} courses`);
   console.log('Admin: admin@schoolhub.com / password123');
-  console.log('Teacher: teacher@schoolhub.com / password123');
+  console.log('DOS: dos@schoolhub.com / password123');
+  console.log('DOD: dod@schoolhub.com / password123');
+  console.log('Bursar: bursar@schoolhub.com / password123');
   console.log('Student: student@schoolhub.com / password123');
   console.log('Parent: parent@schoolhub.com / password123');
 

@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import api from '../../api/client';
+import PageHeader from '../../components/common/PageHeader';
 import { useAuth } from '../../context/useAuth';
-import { ClipboardList, Plus, Eye, CheckCircle, Edit2, Trash2, X, File } from 'lucide-react';
-import type { Assignment, Course, Submission } from '../../types';
+import { ClipboardList, Plus, Eye, CheckCircle, Edit2, Trash2, X, File, Clock } from 'lucide-react';
+import type { Assignment, Course, RosterEntry } from '../../types';
+import { computeCompetency, competencyMeta } from '../../utils/competency';
 
 interface FormData {
   title: string;
@@ -15,7 +17,7 @@ interface FormData {
 
 const emptyForm: FormData = { title: '', description: '', dueDate: '', maxScore: '', courseId: '', file: null };
 
-export default function Assignments() {
+export default function Assignments({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -24,7 +26,7 @@ export default function Assignments() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Assignment | null>(null);
   const [form, setForm] = useState<FormData>(emptyForm);
-  const [selectedSubmissions, setSelectedSubmissions] = useState<{ assignmentId: string; submissions: Submission[] } | null>(null);
+  const [selectedRoster, setSelectedRoster] = useState<{ assignmentId: string; title: string; entries: RosterEntry[] } | null>(null);
   const [gradeForm, setGradeForm] = useState<{ submissionId: string; score: string; feedback: string }>({
     submissionId: '',
     score: '',
@@ -123,12 +125,13 @@ export default function Assignments() {
     }
   };
 
-  const viewSubmissions = async (assignmentId: string) => {
+  const viewSubmissions = async (assignment: Assignment) => {
     try {
-      const res = await api.get(`/assignments/${assignmentId}/submissions`);
-      setSelectedSubmissions({
-        assignmentId,
-        submissions: res.data.submissions || [],
+      const res = await api.get(`/assignments/${assignment.id}/students`);
+      setSelectedRoster({
+        assignmentId: assignment.id,
+        title: assignment.title,
+        entries: res.data.roster || [],
       });
       setGradeForm({ submissionId: '', score: '', feedback: '' });
     } catch {
@@ -143,7 +146,24 @@ export default function Assignments() {
         score: Number(gradeForm.score),
         feedback: gradeForm.feedback,
       });
-      setSelectedSubmissions(null);
+      const maxScore = selectedRoster ? (assignments.find((a) => a.id === selectedRoster.assignmentId)?.maxScore ?? null) : null;
+      setSelectedRoster((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          entries: prev.entries.map((entry) => {
+            if (entry.submission?.id === gradeForm.submissionId) {
+              return {
+                ...entry,
+                submission: { ...entry.submission, score: Number(gradeForm.score), feedback: gradeForm.feedback, gradedAt: new Date().toISOString() },
+                passed: computeCompetency(Number(gradeForm.score), maxScore),
+              };
+            }
+            return entry;
+          }),
+        };
+      });
+      setGradeForm({ submissionId: '', score: '', feedback: '' });
       fetchAssignments();
     } catch {
       setError('Failed to grade submission');
@@ -153,21 +173,23 @@ export default function Assignments() {
   if (loading) return <div className="p-6 text-slate-500">Loading assignments...</div>;
   if (error) return <div className="p-6 text-red-600">{error}</div>;
 
+  const createBtn = (
+    <button
+      onClick={openCreate}
+      className="flex items-center gap-2 px-4 py-2 bg-sky-600 text-white rounded-lg text-sm font-medium hover:bg-sky-700 transition-colors"
+    >
+      <Plus size={18} />
+      Create Assignment
+    </button>
+  );
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <ClipboardList className="text-indigo-600" size={28} />
-          <h1 className="text-2xl font-bold text-slate-900">Assignments</h1>
-        </div>
-        <button
-          onClick={openCreate}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors"
-        >
-          <Plus size={18} />
-          Create Assignment
-        </button>
-      </div>
+      {!embedded ? (
+        <PageHeader icon={ClipboardList} title="Assignments" subtitle="Create & track assignments" actions={createBtn} />
+      ) : (
+        <div className="flex justify-end">{createBtn}</div>
+      )}
 
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
@@ -187,7 +209,7 @@ export default function Assignments() {
                     required
                     value={form.title}
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
                 <div>
@@ -195,7 +217,7 @@ export default function Assignments() {
                   <select
                     value={form.courseId}
                     onChange={(e) => setForm({ ...form, courseId: e.target.value })}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
                   >
                       {[{ id: '', name: 'Select course' }, ...courses].map((c: { id: string; name: string }) => (
                       <option key={c.id || 'placeholder-course'} value={c.id}>{c.name}</option>
@@ -208,7 +230,7 @@ export default function Assignments() {
                     type="date"
                     value={form.dueDate}
                     onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
                 <div>
@@ -217,14 +239,14 @@ export default function Assignments() {
                     type="number"
                     value={form.maxScore}
                     onChange={(e) => setForm({ ...form, maxScore: e.target.value })}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-slate-700 mb-1">
                     File {editing && '(leave empty to keep current)'}
                   </label>
-                  <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-indigo-400 transition-colors">
+                  <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-sky-400 transition-colors">
                     <File size={20} className="text-slate-400" />
                     <span className="text-sm text-slate-500">
                       {form.file ? form.file.name : (editing ? 'Click to replace file' : 'Click to attach file')}
@@ -243,7 +265,7 @@ export default function Assignments() {
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
                     rows={3}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
               </div>
@@ -257,7 +279,7 @@ export default function Assignments() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors"
+                  className="px-4 py-2 bg-sky-600 text-white rounded-lg text-sm font-medium hover:bg-sky-700 transition-colors"
                 >
                   {editing ? 'Update' : 'Create'}
                 </button>
@@ -274,7 +296,9 @@ export default function Assignments() {
               <tr>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Title</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Course</th>
+                <th className="text-left p-4 text-sm font-medium text-slate-500">File</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Due Date</th>
+                <th className="text-left p-4 text-sm font-medium text-slate-500">Max Score</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Submissions</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Actions</th>
               </tr>
@@ -285,21 +309,34 @@ export default function Assignments() {
                   <td className="p-4 text-sm font-medium text-slate-900">{assignment.title}</td>
                   <td className="p-4 text-sm text-slate-600">{assignment.courseId && typeof assignment.courseId === 'object' ? assignment.courseId.name : '-'}</td>
                   <td className="p-4 text-sm text-slate-600">
+                    {assignment.fileUrl ? (
+                      <a
+                        href={assignment.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sky-600 hover:text-sky-800 underline"
+                      >
+                        {assignment.fileUrl?.split('.').pop()?.toUpperCase() || 'View'}
+                      </a>
+                    ) : '-'}
+                  </td>
+                  <td className="p-4 text-sm text-slate-600">
                     {assignment.dueDate ? new Date(assignment.dueDate).toLocaleDateString() : '-'}
                   </td>
+                  <td className="p-4 text-sm text-slate-600">{assignment.maxScore ?? '-'}</td>
                   <td className="p-4 text-sm text-slate-600">{assignment._count?.submissions ?? 0}</td>
                   <td className="p-4">
                     <div className="flex items-center gap-3">
                       <button
-                        onClick={() => viewSubmissions(assignment.id)}
-                        className="flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-800 transition-colors"
+                        onClick={() => viewSubmissions(assignment)}
+                        className="flex items-center gap-1 text-sm text-sky-600 hover:text-sky-800 transition-colors"
                       >
                         <Eye size={16} />
-                        Submissions
+                        View
                       </button>
                       <button
                         onClick={() => openEdit(assignment)}
-                        className="flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-800 transition-colors"
+                        className="flex items-center gap-1 text-sm text-sky-600 hover:text-sky-800 transition-colors"
                       >
                         <Edit2 size={16} />
                         Edit
@@ -317,7 +354,7 @@ export default function Assignments() {
               ))}
               {assignments.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="p-4 text-center text-sm text-slate-500">No assignments found</td>
+                  <td colSpan={7} className="p-4 text-center text-sm text-slate-500">No assignments found</td>
                 </tr>
               )}
             </tbody>
@@ -325,80 +362,126 @@ export default function Assignments() {
         </div>
       </div>
 
-      {selectedSubmissions && (
+      {selectedRoster && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl shadow-xl p-6 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
+          <div className="bg-white rounded-xl shadow-xl p-6 max-w-4xl w-full mx-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-slate-900">Submissions</h2>
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">Students - {selectedRoster.title}</h2>
+                <p className="text-sm text-slate-500">
+                  {selectedRoster.entries.filter((e) => e.status === 'SUBMITTED').length} submitted ·{' '}
+                  {selectedRoster.entries.filter((e) => e.status === 'NOT_SUBMITTED').length} not submitted
+                </p>
+              </div>
               <button
-                onClick={() => setSelectedSubmissions(null)}
+                onClick={() => setSelectedRoster(null)}
                 className="text-slate-400 hover:text-slate-600"
               >
                 ✕
               </button>
             </div>
-            {selectedSubmissions.submissions.length === 0 ? (
-              <p className="text-sm text-slate-500">No submissions yet</p>
-            ) : (
-              <div className="space-y-4">
-                {selectedSubmissions.submissions.map((sub) => (
-                  <div key={sub.id} className="border border-slate-200 rounded-lg p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="text-sm font-medium text-slate-900">
-                        {sub.student?.userId && typeof sub.student.userId === 'object' ? `${sub.student.userId.firstName} ${sub.student.userId.lastName}` : '-'}
-                      </div>
-                      <div className="text-xs text-slate-400">
-                        {new Date(sub.submittedAt).toLocaleString()}
-                      </div>
-                    </div>
-                    {sub.fileUrl && (
-                      <div className="mb-2">
-                        <a
-                          href={sub.fileUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-800 underline"
-                        >
-                          <File size={14} /> View Submission
-                        </a>
-                      </div>
-                    )}
-                    {sub.score !== null && sub.score !== undefined && (
-                      <div className="text-sm text-slate-600 mb-2">Score: {sub.score} / {sub.assignment?.maxScore || '-'}</div>
-                    )}
-                    {sub.feedback && <div className="text-sm text-slate-500 mb-2">Feedback: {sub.feedback}</div>}
-                    {sub.score === null || sub.score === undefined ? (
-                      <form onSubmit={handleGrade} className="flex flex-col sm:flex-row gap-2 mt-2">
-                        <input
-                          type="number"
-                          placeholder="Score"
-                          required
-                          value={gradeForm.submissionId === sub.id ? gradeForm.score : ''}
-                          onChange={(e) => setGradeForm({ submissionId: sub.id, score: e.target.value, feedback: gradeForm.feedback })}
-                          className="w-24 border border-slate-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Feedback"
-                          value={gradeForm.submissionId === sub.id ? gradeForm.feedback : ''}
-                          onChange={(e) => setGradeForm({ ...gradeForm, feedback: e.target.value })}
-                          className="flex-1 border border-slate-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                        />
-                        <button
-                          type="submit"
-                          className="flex items-center gap-1 px-3 py-1 bg-emerald-600 text-white rounded-lg text-sm hover:bg-emerald-700 transition-colors"
-                        >
-                          <CheckCircle size={14} />
-                          Grade
-                        </button>
-                      </form>
-                    ) : (
-                      <div className="text-xs text-emerald-600 font-medium">Graded</div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-slate-50">
+                  <tr>
+                    <th className="text-left p-3 text-sm font-medium text-slate-500">Student</th>
+                    <th className="text-left p-3 text-sm font-medium text-slate-500">Level</th>
+                    <th className="text-left p-3 text-sm font-medium text-slate-500">Trade</th>
+                    <th className="text-left p-3 text-sm font-medium text-slate-500">Status</th>
+                    <th className="text-left p-3 text-sm font-medium text-slate-500">File</th>
+                    <th className="text-left p-3 text-sm font-medium text-slate-500">Score</th>
+                    <th className="text-left p-3 text-sm font-medium text-slate-500">Result</th>
+                    <th className="text-left p-3 text-sm font-medium text-slate-500">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {selectedRoster.entries.map((entry) => {
+                    const sub = entry.submission;
+                    const graded = !!sub && sub.score !== null && sub.score !== undefined;
+                    return (
+                      <tr key={entry.student.id} className="hover:bg-slate-50">
+                        <td className="p-3 text-sm font-medium text-slate-900">{entry.student.name}</td>
+                        <td className="p-3 text-sm text-slate-600">{entry.student.level || '-'}</td>
+                        <td className="p-3 text-sm text-slate-600">{entry.student.trade || '-'}</td>
+                        <td className="p-3">
+                          {entry.status === 'SUBMITTED' ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
+                              <CheckCircle size={12} /> Submitted
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">
+                              <Clock size={12} /> Not submitted
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-3 text-sm">
+                          {sub?.fileUrl ? (
+                            <a
+                              href={sub.fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-sky-600 hover:text-sky-800 underline"
+                            >
+                              <File size={14} /> View
+                            </a>
+                          ) : '-'}
+                        </td>
+                        <td className="p-3 text-sm text-slate-600">
+                          {graded ? `${sub.score}${assignments.find((a) => a.id === selectedRoster.assignmentId)?.maxScore ? `/${assignments.find((a) => a.id === selectedRoster.assignmentId)?.maxScore}` : ''}` : '-'}
+                        </td>
+                        <td className="p-3">
+                          {entry.passed && (
+                            <span className={`inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full ${competencyMeta(entry.passed).classes}`}>
+                              {competencyMeta(entry.passed).label}
+                            </span>
+                          )}
+                          {!entry.passed && (
+                            <span className="text-xs text-slate-400">-</span>
+                          )}
+                        </td>
+                        <td className="p-3">
+                          {sub && !graded ? (
+                            <form onSubmit={handleGrade} className="flex flex-col sm:flex-row gap-2">
+                              <input
+                                type="number"
+                                placeholder="Score"
+                                required
+                                value={gradeForm.submissionId === sub.id ? gradeForm.score : ''}
+                                onChange={(e) => setGradeForm({ submissionId: sub.id, score: e.target.value, feedback: gradeForm.feedback })}
+                                className="w-24 border border-slate-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                              />
+                              <input
+                                type="text"
+                                placeholder="Feedback"
+                                value={gradeForm.submissionId === sub.id ? gradeForm.feedback : ''}
+                                onChange={(e) => setGradeForm({ ...gradeForm, feedback: e.target.value })}
+                                className="flex-1 border border-slate-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+                              />
+                              <button
+                                type="submit"
+                                className="flex items-center gap-1 px-3 py-1 bg-emerald-600 text-white rounded-lg text-sm hover:bg-emerald-700 transition-colors"
+                              >
+                                <CheckCircle size={14} />
+                                Grade
+                              </button>
+                            </form>
+                          ) : sub && graded ? (
+                            <span className="text-xs text-emerald-600 font-medium">Graded</span>
+                          ) : (
+                            <span className="text-xs text-slate-400">No submission</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {selectedRoster.entries.length === 0 && (
+                    <tr>
+                      <td colSpan={8} className="p-4 text-center text-sm text-slate-500">No students enrolled in this course</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

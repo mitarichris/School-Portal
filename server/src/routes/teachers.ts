@@ -5,8 +5,8 @@ import { protect, authorize } from '../middleware/auth';
 const router = Router();
 
 router.use(protect);
-router.get('/', authorize('ADMIN'), getTeachers);
-router.get('/:id', getTeacher);
+router.get('/', authorize('ADMIN', 'DOS', 'BURSAR'), getTeachers);
+router.get('/:id', authorize('ADMIN', 'DOS', 'BURSAR'), getTeacher);
 router.post('/', authorize('ADMIN'), createTeacher);
 router.put('/:id', authorize('ADMIN'), updateTeacher);
 router.delete('/:id', authorize('ADMIN'), deleteTeacher);

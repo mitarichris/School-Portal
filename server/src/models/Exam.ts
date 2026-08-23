@@ -7,9 +7,11 @@ export interface IExam extends Document {
   duration?: number;
   maxScore?: number;
   type?: string;
+  fileUrl?: string;
+  fileType?: string;
+  fileSize?: number;
   teacherId: mongoose.Types.ObjectId;
   courseId?: mongoose.Types.ObjectId;
-  subjectId?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -22,9 +24,11 @@ const examSchema = new Schema<IExam>(
     duration: Number,
     maxScore: Number,
     type: String,
+    fileUrl: String,
+    fileType: String,
+    fileSize: Number,
     teacherId: { type: Schema.Types.ObjectId, ref: 'Teacher', required: true },
     courseId: { type: Schema.Types.ObjectId, ref: 'Course' },
-    subjectId: { type: Schema.Types.ObjectId, ref: 'Subject' },
   },
   { timestamps: true }
 );

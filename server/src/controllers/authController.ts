@@ -7,6 +7,22 @@ import Teacher from '../models/Teacher';
 import Parent from '../models/Parent';
 import { AuthRequest } from '../middleware/auth';
 
+const getParentProfile = async (userId: string) => {
+  const parent = await Parent.findOne({ userId });
+  if (!parent) return null;
+  const children = await Student.find({ parentId: parent._id })
+    .populate('userId', 'firstName lastName')
+    .populate('departmentId', 'name');
+  const obj = parent.toObject();
+  const normalized = children.map((child: any) => {
+    const c = child.toObject();
+    const userId = c.userId ? { ...c.userId, id: c.userId._id?.toString() } : c.userId;
+    const departmentId = c.departmentId ? { ...c.departmentId, id: c.departmentId._id?.toString() } : c.departmentId;
+    return { ...c, id: c._id.toString(), userId, departmentId, department: departmentId, level: c.level };
+  });
+  return { ...obj, children: normalized };
+};
+
 const generateToken = (user: { id: string; email: string; role: string }) => {
   return jwt.sign(
     { id: user.id, email: user.email, role: user.role },
@@ -15,49 +31,24 @@ const generateToken = (user: { id: string; email: string; role: string }) => {
   );
 };
 
-export const register = async (req: Request, res: Response) => {
-  try {
-    const { email, password, firstName, lastName, role } = req.body;
+const formatProfile = (profile: any) => {
+  if (!profile) return null;
+  const obj = profile.toObject ? profile.toObject() : profile;
+  return { ...obj, id: obj._id.toString() };
+};
 
-    const exists = await User.findOne({ email });
-    if (exists) {
-      return res.status(400).json({ message: 'User already exists' });
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 12);
-
-    const user = await User.create({
-      email,
-      password: hashedPassword,
-      firstName,
-      lastName,
-      role,
-    });
-
-    if (role === 'STUDENT') {
-      await Student.create({ userId: user._id });
-    } else if (role === 'TEACHER') {
-      await Teacher.create({ userId: user._id });
-    } else if (role === 'PARENT') {
-      await Parent.create({ userId: user._id });
-    }
-
-    const token = generateToken({ id: user._id.toString(), email: user.email, role: user.role });
-
-    res.status(201).json({
-      token,
-      user: {
-        id: user._id.toString(),
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
-      },
-    });
-  } catch (error) {
-    console.error('Register error:', error);
-    res.status(500).json({ message: 'Server error' });
+const getProfileForRole = async (user: any) => {
+  const role = user.role;
+  if (role === 'STUDENT') {
+    return Student.findOne({ userId: user._id }).populate('departmentId', 'name');
   }
+  if (role === 'TEACHER') {
+    return Teacher.findOne({ userId: user._id }).populate('departmentId', 'name');
+  }
+  if (role === 'PARENT') {
+    return getParentProfile(user._id.toString());
+  }
+  return null;
 };
 
 export const login = async (req: Request, res: Response) => {
@@ -76,14 +67,7 @@ export const login = async (req: Request, res: Response) => {
 
     const token = generateToken({ id: user._id.toString(), email: user.email, role: user.role });
 
-    let profile = null;
-    if (user.role === 'STUDENT') {
-      profile = await Student.findOne({ userId: user._id });
-    } else if (user.role === 'TEACHER') {
-      profile = await Teacher.findOne({ userId: user._id });
-    } else if (user.role === 'PARENT') {
-      profile = await Parent.findOne({ userId: user._id });
-    }
+    const profile = await getProfileForRole(user);
 
     res.json({
       token,
@@ -92,20 +76,15 @@ export const login = async (req: Request, res: Response) => {
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
+        phone: user.phone,
         role: user.role,
-        profile,
+        profile: formatProfile(profile),
       },
     });
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({ message: 'Server error' });
   }
-};
-
-const formatProfile = (profile: any) => {
-  if (!profile) return null;
-  const obj = profile.toObject ? profile.toObject() : profile;
-  return { ...obj, id: obj._id.toString() };
 };
 
 export const getMe = async (req: AuthRequest, res: Response) => {
@@ -115,17 +94,7 @@ export const getMe = async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    let profile = null;
-    if (user.role === 'STUDENT') {
-      profile = await Student.findOne({ userId: user._id })
-        .populate({ path: 'classId', select: 'name code' })
-        .populate({ path: 'parentId', populate: { path: 'userId', select: 'firstName lastName email' } });
-    } else if (user.role === 'TEACHER') {
-      profile = await Teacher.findOne({ userId: user._id })
-        .populate({ path: 'departmentId', select: 'name code' });
-    } else if (user.role === 'PARENT') {
-      profile = await Parent.findOne({ userId: user._id });
-    }
+    const profile = await getProfileForRole(user);
 
     res.json({
       user: {
@@ -133,6 +102,7 @@ export const getMe = async (req: AuthRequest, res: Response) => {
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
+        phone: user.phone,
         role: user.role,
         createdAt: user.createdAt,
         profile: formatProfile(profile),

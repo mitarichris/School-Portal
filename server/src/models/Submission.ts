@@ -27,4 +27,6 @@ const submissionSchema = new Schema<ISubmission>(
   { timestamps: true }
 );
 
+submissionSchema.index({ studentId: 1, assignmentId: 1 }, { unique: true });
+
 export default mongoose.model<ISubmission>('Submission', submissionSchema);

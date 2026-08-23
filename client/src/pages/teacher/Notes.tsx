@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import api from '../../api/client';
 import { useAuth } from '../../context/useAuth';
 import { FileText, Upload, Trash2, Edit2, X, File } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader';
 import type { Note, Course } from '../../types';
 
 interface FormData {
@@ -13,7 +14,7 @@ interface FormData {
 
 const emptyForm: FormData = { title: '', description: '', file: null, courseId: '' };
 
-export default function Notes() {
+export default function Notes({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const [notes, setNotes] = useState<Note[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -106,21 +107,23 @@ export default function Notes() {
   if (loading) return <div className="p-6 text-slate-500">Loading notes...</div>;
   if (error) return <div className="p-6 text-red-600">{error}</div>;
 
+  const uploadBtn = (
+    <button
+      onClick={openCreate}
+      className="flex items-center gap-2 px-4 py-2 bg-sky-600 text-white rounded-lg text-sm font-medium hover:bg-sky-700 transition-colors"
+    >
+      <Upload size={18} />
+      Upload Note
+    </button>
+  );
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <FileText className="text-indigo-600" size={28} />
-          <h1 className="text-2xl font-bold text-slate-900">Notes</h1>
-        </div>
-        <button
-          onClick={openCreate}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors"
-        >
-          <Upload size={18} />
-          Upload Note
-        </button>
-      </div>
+      {!embedded ? (
+        <PageHeader icon={FileText} title="Notes" subtitle="Create & share course notes" actions={uploadBtn} />
+      ) : (
+        <div className="flex justify-end">{uploadBtn}</div>
+      )}
 
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
@@ -139,7 +142,7 @@ export default function Notes() {
                   required
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
               <div>
@@ -147,7 +150,7 @@ export default function Notes() {
                 <select
                   value={form.courseId}
                   onChange={(e) => setForm({ ...form, courseId: e.target.value })}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
                 >
                     {[{ id: '', name: 'Select course' }, ...courses].map((c: { id: string; name: string }) => (
                       <option key={c.id || 'placeholder-course'} value={c.id}>{c.name}</option>
@@ -158,7 +161,7 @@ export default function Notes() {
                 <label className="block text-sm font-medium text-slate-700 mb-1">
                   File {editing && '(leave empty to keep current)'}
                 </label>
-                <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-indigo-400 transition-colors">
+                <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-sky-400 transition-colors">
                   <File size={20} className="text-slate-400" />
                   <span className="text-sm text-slate-500">
                     {form.file ? form.file.name : (editing ? 'Click to replace file' : 'Click to browse files')}
@@ -177,7 +180,7 @@ export default function Notes() {
                   type="text"
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
               <div className="flex justify-end gap-3 pt-2">
@@ -190,7 +193,7 @@ export default function Notes() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors"
+                  className="px-4 py-2 bg-sky-600 text-white rounded-lg text-sm font-medium hover:bg-sky-700 transition-colors"
                 >
                   {editing ? 'Update' : 'Upload'}
                 </button>
@@ -223,7 +226,7 @@ export default function Notes() {
                         href={note.fileUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-indigo-600 hover:text-indigo-800 underline"
+                        className="text-sky-600 hover:text-sky-800 underline"
                       >
                         {note.fileType || (note.fileUrl?.split('.').pop()?.toUpperCase() || 'View')}
                       </a>
@@ -234,7 +237,7 @@ export default function Notes() {
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => openEdit(note)}
-                        className="flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-800 transition-colors"
+                        className="flex items-center gap-1 text-sm text-sky-600 hover:text-sky-800 transition-colors"
                       >
                         <Edit2 size={16} />
                         Edit

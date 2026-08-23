@@ -8,7 +8,6 @@ export interface INote extends Document {
   fileSize?: number;
   teacherId: mongoose.Types.ObjectId;
   courseId?: mongoose.Types.ObjectId;
-  subjectId?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -22,7 +21,6 @@ const noteSchema = new Schema<INote>(
     fileSize: Number,
     teacherId: { type: Schema.Types.ObjectId, ref: 'Teacher', required: true },
     courseId: { type: Schema.Types.ObjectId, ref: 'Course' },
-    subjectId: { type: Schema.Types.ObjectId, ref: 'Subject' },
   },
   { timestamps: true }
 );

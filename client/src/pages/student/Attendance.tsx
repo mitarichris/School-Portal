@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import api from '../../api/client';
+import PageHeader from '../../components/common/PageHeader';
 import { useAuth } from '../../context/useAuth';
-import { CalendarCheck, CalendarX, Calendar, AlertCircle } from 'lucide-react';
+import { CalendarCheck, CalendarX, Calendar, AlertCircle, X } from 'lucide-react';
 import type { Attendance } from '../../types';
 
 export default function AttendancePage() {
@@ -9,6 +10,7 @@ export default function AttendancePage() {
   const [records, setRecords] = useState<Attendance[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [filterDate, setFilterDate] = useState('');
 
   useEffect(() => {
     const fetchData = async () => {
@@ -35,11 +37,19 @@ export default function AttendancePage() {
   const absent = records.filter((r) => r.status === 'ABSENT').length;
   const late = records.filter((r) => r.status === 'LATE').length;
 
+  const dateMatches = (recordDate: string | undefined, selected: string) => {
+    if (!recordDate) return false;
+    const d = new Date(recordDate);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` === selected;
+  };
+
+  const filteredRecords = filterDate ? records.filter((r) => dateMatches(r.date, filterDate)) : records;
+
   const summaryCards = [
-    { label: 'Total Days', value: total, icon: Calendar, color: 'bg-slate-500' },
-    { label: 'Present', value: present, icon: CalendarCheck, color: 'bg-emerald-500' },
-    { label: 'Absent', value: absent, icon: CalendarX, color: 'bg-red-500' },
-    { label: 'Late', value: late, icon: AlertCircle, color: 'bg-amber-500' },
+    { label: 'Total Days', value: total, icon: Calendar },
+    { label: 'Present', value: present, icon: CalendarCheck },
+    { label: 'Absent', value: absent, icon: CalendarX },
+    { label: 'Late', value: late, icon: AlertCircle },
   ];
 
   const statusBadge = (status: string) => {
@@ -57,16 +67,50 @@ export default function AttendancePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <CalendarCheck className="text-indigo-600" size={28} />
-        <h1 className="text-2xl font-bold text-slate-900">Attendance</h1>
-      </div>
+      <PageHeader
+        icon={CalendarCheck}
+        title="Attendance"
+        subtitle="Your attendance record"
+        actions={
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              value={filterDate}
+              onChange={(e) => setFilterDate(e.target.value)}
+              aria-label="Filter by date"
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+            {filterDate && (
+              <button
+                type="button"
+                onClick={() => setFilterDate('')}
+                className="inline-flex items-center gap-1 px-3 py-2 text-sm font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
+              >
+                <X size={14} /> Clear
+              </button>
+            )}
+          </div>
+        }
+      />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+      {filterDate && (
+        filteredRecords.length > 0 ? (
+          <div className="p-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-sm">
+            On {new Date(`${filterDate}T00:00:00`).toLocaleDateString()} you were marked:{' '}
+            {filteredRecords.map((r) => statusBadge(r.status)).map((b, i) => <span key={i} className="mx-0.5">{b}</span>)}
+          </div>
+        ) : (
+          <div className="p-3 bg-amber-50 text-amber-800 border border-amber-200 rounded-lg text-sm">
+            No attendance was recorded for you on {new Date(`${filterDate}T00:00:00`).toLocaleDateString()}.
+          </div>
+        )
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {summaryCards.map((card) => (
           <div key={card.label} className="bg-white rounded-xl shadow-sm p-6 flex items-center gap-4">
-            <div className={`w-12 h-12 ${card.color} rounded-lg flex items-center justify-center`}>
-              <card.icon size={24} className="text-white" />
+            <div className="w-12 h-12 bg-sky-50 rounded-lg flex items-center justify-center">
+              <card.icon size={24} className="text-sky-600" />
             </div>
             <div>
               <p className="text-sm text-slate-500">{card.label}</p>
@@ -82,21 +126,29 @@ export default function AttendancePage() {
             <thead className="bg-slate-50">
               <tr>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Date</th>
+                <th className="text-left p-4 text-sm font-medium text-slate-500">Course</th>
+                <th className="text-left p-4 text-sm font-medium text-slate-500">Term</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Status</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Remarks</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {records.map((record) => (
+              {filteredRecords.map((record) => (
                 <tr key={record.id} className="hover:bg-slate-50">
                   <td className="p-4 text-sm text-slate-900">{new Date(record.date).toLocaleDateString()}</td>
+                  <td className="p-4 text-sm text-slate-600">
+                    {record.courseId && typeof record.courseId === 'object' ? record.courseId.name : record.course && typeof record.course === 'object' ? record.course.name : '-'}
+                  </td>
+                  <td className="p-4 text-sm text-slate-600">{record.term || '-'}</td>
                   <td className="p-4">{statusBadge(record.status)}</td>
                   <td className="p-4 text-sm text-slate-600">{record.remarks || '-'}</td>
                 </tr>
               ))}
-              {records.length === 0 && (
+              {filteredRecords.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="p-4 text-center text-sm text-slate-500">No attendance records found</td>
+                  <td colSpan={5} className="p-4 text-center text-sm text-slate-500">
+                    {filterDate ? 'No records for this date' : 'No attendance records found'}
+                  </td>
                 </tr>
               )}
             </tbody>

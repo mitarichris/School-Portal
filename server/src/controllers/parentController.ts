@@ -7,6 +7,8 @@ import Suggestion from '../models/Suggestion';
 import Mark from '../models/Mark';
 import Attendance from '../models/Attendance';
 import Discipline from '../models/Discipline';
+import { buildStudentResults } from '../utils/results';
+import { syncStudentEnrollments } from './studentController';
 
 export const getParents = async (_req: Request, res: Response) => {
   try {
@@ -18,7 +20,7 @@ export const getParents = async (_req: Request, res: Response) => {
       parents.map(async (parent) => {
         const children = await Student.find({ parentId: parent._id })
           .populate('userId', 'firstName lastName')
-          .populate('classId');
+          .populate('departmentId', 'code name');
         return { ...parent.toObject(), children };
       })
     );
@@ -39,18 +41,19 @@ export const getParent = async (req: Request, res: Response) => {
     const [children, suggestions] = await Promise.all([
       Student.find({ parentId: id })
         .populate('userId', 'firstName lastName')
-        .populate('classId'),
+        .populate('departmentId', 'code name'),
       Suggestion.find({ parentId: id }),
     ]);
 
     const childrenWithDetails = await Promise.all(
       children.map(async (child) => {
-        const [marks, attendance, discipline] = await Promise.all([
-          Mark.find({ studentId: child._id }).populate('subjectId'),
+        const [marks, attendance, discipline, results] = await Promise.all([
+          Mark.find({ studentId: child._id }).populate('courseId'),
           Attendance.find({ studentId: child._id }),
           Discipline.find({ studentId: child._id }),
+          buildStudentResults(child._id.toString()),
         ]);
-        return { ...child.toObject(), marks, attendance, discipline };
+        return { ...child.toObject(), marks, attendance, discipline, results };
       })
     );
 
@@ -68,17 +71,38 @@ export const getParent = async (req: Request, res: Response) => {
 
 export const createParent = async (req: Request, res: Response) => {
   try {
-    let { userId, phone, address, firstName, lastName, childrenIds } = req.body;
+    let { userId, email, password, phone, address, firstName, lastName, childrenIds, newStudent } = req.body;
 
-    if (!childrenIds || !Array.isArray(childrenIds) || childrenIds.length < 1 || childrenIds.length > 2) {
+    const hasChildrenIds = childrenIds && Array.isArray(childrenIds) && childrenIds.length > 0;
+
+    if (!hasChildrenIds && !newStudent) {
+      return res.status(400).json({ message: 'A parent must have 1 or 2 children' });
+    }
+    if (hasChildrenIds && (childrenIds.length < 1 || childrenIds.length > 2)) {
       return res.status(400).json({ message: 'A parent must have 1 or 2 children' });
     }
 
+    let studentData: Record<string, any> | null = null;
+    if (newStudent) {
+      const sd: Record<string, any> = newStudent;
+      studentData = sd;
+      if (!sd.firstName || !sd.lastName || !sd.level || !sd.departmentId) {
+        return res.status(400).json({ message: 'Student first name, last name, level and trade are required' });
+      }
+      if (sd.email) {
+        const existingStudentEmail = await User.findOne({ email: sd.email });
+        if (existingStudentEmail) {
+          return res.status(400).json({ message: 'Student email already in use' });
+        }
+      }
+    }
+
     if (!userId && firstName && lastName) {
-      const email = `parent-${Date.now()}@schoolhub.com`;
-      const hashedPassword = await bcrypt.hash('password123', 12);
+      const finalEmail = email || `parent-${Date.now()}@schoolhub.com`;
+      const finalPassword = password || 'password123';
+      const hashedPassword = await bcrypt.hash(finalPassword, 12);
       const user = await User.create({
-        email,
+        email: finalEmail,
         password: hashedPassword,
         firstName,
         lastName,
@@ -89,15 +113,39 @@ export const createParent = async (req: Request, res: Response) => {
 
     const parent = await Parent.create({ userId, phone, address });
 
-    await Student.updateMany(
-      { _id: { $in: childrenIds } },
-      { $set: { parentId: parent._id } }
-    );
+    if (hasChildrenIds) {
+      await Student.updateMany(
+        { _id: { $in: childrenIds } },
+        { $set: { parentId: parent._id } }
+      );
+    } else if (studentData) {
+      const sd = studentData;
+      const finalEmail = sd.email || `student-${Date.now()}@schoolhub.com`;
+      const finalPassword = sd.password || 'password123';
+      const hashedPassword = await bcrypt.hash(finalPassword, 12);
+      const studentUser = await User.create({
+        email: finalEmail,
+        password: hashedPassword,
+        firstName: sd.firstName,
+        lastName: sd.lastName,
+        role: 'STUDENT',
+      });
+      const student = await Student.create({
+        userId: studentUser._id,
+        parentId: parent._id,
+        level: sd.level,
+        departmentId: sd.departmentId,
+        gender: sd.gender || undefined,
+        dateOfBirth: sd.dateOfBirth ? new Date(sd.dateOfBirth) : undefined,
+        address: sd.address || undefined,
+      });
+      await syncStudentEnrollments(student._id.toString(), sd.level, sd.departmentId);
+    }
 
     const populated = await Parent.findById(parent._id).populate('userId', 'email firstName lastName');
     const children = await Student.find({ parentId: parent._id })
       .populate('userId', 'firstName lastName')
-      .populate('classId');
+      .populate('departmentId', 'code name');
 
     res.status(201).json({ parent: { ...populated!.toObject(), children } });
   } catch (error) {
@@ -144,7 +192,7 @@ export const updateParent = async (req: Request, res: Response) => {
 
     const children = await Student.find({ parentId: id })
       .populate('userId', 'firstName lastName')
-      .populate('classId');
+      .populate('departmentId', 'code name');
 
     res.json({ parent: { ...parent.toObject(), children } });
   } catch (error) {

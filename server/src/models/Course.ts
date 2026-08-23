@@ -5,9 +5,9 @@ export interface ICourse extends Document {
   code: string;
   description?: string;
   credits?: number;
-  semester?: string;
+  term?: string;
+  level?: string;
   teacherId?: mongoose.Types.ObjectId;
-  subjectId?: mongoose.Types.ObjectId;
   departmentIds?: mongoose.Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
@@ -19,9 +19,9 @@ const courseSchema = new Schema<ICourse>(
     code: { type: String, required: true, unique: true },
     description: String,
     credits: Number,
-    semester: String,
+    term: String,
+    level: String,
     teacherId: { type: Schema.Types.ObjectId, ref: 'Teacher' },
-    subjectId: { type: Schema.Types.ObjectId, ref: 'Subject' },
     departmentIds: [{ type: Schema.Types.ObjectId, ref: 'Department' }],
   },
   { timestamps: true }

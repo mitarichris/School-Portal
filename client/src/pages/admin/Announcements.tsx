@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import api from '../../api/client';
 import { Megaphone, Send, AlertCircle, Info, AlertTriangle } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader';
+import DayOffsPanel from '../../components/common/DayOffsPanel';
 import type { Announcement } from '../../types';
 
 export default function Announcements() {
@@ -80,10 +82,7 @@ export default function Announcements() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Megaphone className="text-indigo-600" size={28} />
-        <h1 className="text-2xl font-bold text-slate-900">Announcements</h1>
-      </div>
+      <PageHeader icon={Megaphone} title="Announcements" subtitle="Communicate with the whole school" />
 
       <div className="bg-white rounded-xl shadow-sm p-6">
         <h2 className="text-lg font-semibold text-slate-900 mb-4">Create Announcement</h2>
@@ -96,7 +95,7 @@ export default function Announcements() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
-              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none"
             />
           </div>
           <div>
@@ -106,14 +105,14 @@ export default function Announcements() {
               onChange={(e) => setContent(e.target.value)}
               required
               rows={4}
-              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none"
+              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none resize-none"
             />
           </div>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             <select
               value={target}
               onChange={(e) => setTarget(e.target.value)}
-              className="px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+              className="px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 outline-none"
             >
               <option value="ALL">All</option>
               <option value="STUDENT">Students</option>
@@ -123,7 +122,7 @@ export default function Announcements() {
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
-              className="px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+              className="px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 outline-none"
             >
               <option value="NORMAL">Normal</option>
               <option value="MEDIUM">Medium</option>
@@ -133,13 +132,15 @@ export default function Announcements() {
           <button
             type="submit"
             disabled={submitting}
-            className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+            className="flex items-center gap-2 px-4 py-2.5 bg-sky-600 text-white rounded-lg text-sm font-medium hover:bg-sky-700 disabled:opacity-50 transition-colors"
           >
             <Send size={16} />
             {submitting ? 'Posting...' : 'Post Announcement'}
           </button>
         </form>
       </div>
+
+      <DayOffsPanel admin />
 
       <div className="space-y-4">
         {announcements.length === 0 ? (

@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import api from '../../api/client';
+import PageHeader from '../../components/common/PageHeader';
 import { useAuth } from '../../context/useAuth';
-import { BarChart3 } from 'lucide-react';
-import type { Mark } from '../../types';
+import { BarChart3, FileText } from 'lucide-react';
+import type { StudentResult } from '../../types';
+import { competencyMeta, isPassed } from '../../utils/competency';
 
 export default function Results() {
   const { user } = useAuth();
-  const [marks, setMarks] = useState<Mark[]>([]);
+  const [results, setResults] = useState<StudentResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -16,8 +18,8 @@ export default function Results() {
         const studentId = user?.student?.id;
         if (!studentId) return;
 
-        const res = await api.get(`/marks/student/${studentId}`);
-        setMarks(res.data.marks || []);
+        const res = await api.get(`/students/${studentId}/results`);
+        setResults(res.data.results || []);
       } catch {
         setError('Failed to load results');
       } finally {
@@ -27,29 +29,77 @@ export default function Results() {
     fetchData();
   }, [user]);
 
+  const resultBadge = (status: StudentResult['status']) => {
+    const meta = competencyMeta(status);
+    return (
+      <span className={`inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full ${meta.classes}`}>
+        {meta.label}
+      </span>
+    );
+  };
+
   if (loading) return <div className="p-6 text-slate-500">Loading results...</div>;
   if (error) return <div className="p-6 text-red-600">{error}</div>;
 
-  const totalScore = marks.reduce((sum, m) => sum + m.score, 0);
-  const totalMax = marks.reduce((sum, m) => sum + (m.totalScore ?? 100), 0);
-  const average = marks.length > 0 ? (totalScore / marks.length) : 0;
-  const averagePercent = totalMax > 0 ? Math.round((totalScore / totalMax) * 100) : 0;
+  const assignments = results.filter((r) => r.type === 'ASSIGNMENT');
+  const exams = results.filter((r) => r.type === 'EXAM');
+  const graded = results.filter((r) => r.status !== 'PENDING');
+  const passed = results.filter((r) => isPassed(r.status));
 
   const stats = [
-    { label: 'Total Subjects', value: marks.length },
-    { label: 'Total Score', value: totalScore },
-    { label: 'Average', value: average.toFixed(1) },
-    { label: 'Overall %', value: `${averagePercent}%` },
+    { label: 'Submitted', value: results.length },
+    { label: 'Graded', value: graded.length },
+    { label: 'Competent', value: passed.length },
+    { label: 'Not Yet Competent', value: graded.length - passed.length },
   ];
+
+  const renderTable = (list: StudentResult[]) => (
+    <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead className="bg-slate-50">
+            <tr>
+              <th className="text-left p-4 text-sm font-medium text-slate-500">Title</th>
+              <th className="text-left p-4 text-sm font-medium text-slate-500">Course</th>
+              <th className="text-left p-4 text-sm font-medium text-slate-500">Score</th>
+              <th className="text-left p-4 text-sm font-medium text-slate-500">Result</th>
+              <th className="text-left p-4 text-sm font-medium text-slate-500">Feedback</th>
+              <th className="text-left p-4 text-sm font-medium text-slate-500">Submitted</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200">
+            {list.map((r) => (
+              <tr key={`${r.type}-${r.id}`} className="hover:bg-slate-50">
+                <td className="p-4 text-sm font-medium text-slate-900">{r.title}</td>
+                <td className="p-4 text-sm text-slate-600">{r.courseName || '-'}</td>
+                <td className="p-4 text-sm text-slate-600">
+                  {r.score != null ? `${r.score}${r.maxScore ? `/${r.maxScore}` : ''}` : '-'}
+                </td>
+                <td className="p-4">{resultBadge(r.status)}</td>
+                <td className="p-4 text-sm text-slate-600">{r.feedback || '-'}</td>
+                <td className="p-4 text-sm text-slate-600">
+                  {r.submittedAt ? new Date(r.submittedAt).toLocaleDateString() : '-'}
+                </td>
+              </tr>
+            ))}
+            {list.length === 0 && (
+              <tr>
+                <td colSpan={6} className="p-4 text-center text-sm text-slate-500">No results yet</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <BarChart3 className="text-indigo-600" size={28} />
-        <h1 className="text-2xl font-bold text-slate-900">My Results</h1>
-      </div>
+      <PageHeader icon={BarChart3} title="My Results" subtitle="Your competency results" />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+      {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map((s) => (
           <div key={s.label} className="bg-white rounded-xl shadow-sm p-6">
             <p className="text-sm text-slate-500">{s.label}</p>
@@ -58,49 +108,17 @@ export default function Results() {
         ))}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-slate-50">
-              <tr>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Subject</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Score</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Total</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Grade</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Term</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Remarks</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {marks.map((mark) => (
-                <tr key={mark.id} className="hover:bg-slate-50">
-                  <td className="p-4 text-sm font-medium text-slate-900">{mark.subject?.name || `Subject #${mark.subjectId}`}</td>
-                  <td className="p-4 text-sm text-slate-600">{mark.score}</td>
-                  <td className="p-4 text-sm text-slate-600">{mark.totalScore ?? 100}</td>
-                  <td className="p-4">
-                    <span className={`inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full ${
-                      !mark.grade || mark.grade === 'F'
-                        ? 'bg-red-50 text-red-700'
-                        : mark.grade === 'A' || mark.grade === 'B'
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-amber-50 text-amber-700'
-                    }`}>
-                      {mark.grade || '-'}
-                    </span>
-                  </td>
-                  <td className="p-4 text-sm text-slate-600">{mark.term || '-'}</td>
-                  <td className="p-4 text-sm text-slate-600">{mark.remarks || '-'}</td>
-                </tr>
-              ))}
-              {marks.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="p-4 text-center text-sm text-slate-500">No results found</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+      <div className="flex items-center gap-2">
+        <FileText size={18} className="text-sky-600" />
+        <h2 className="text-lg font-semibold text-slate-900">Assignment Results</h2>
       </div>
+      {renderTable(assignments)}
+
+      <div className="flex items-center gap-2">
+        <FileText size={18} className="text-sky-600" />
+        <h2 className="text-lg font-semibold text-slate-900">Exam Results</h2>
+      </div>
+      {renderTable(exams)}
     </div>
   );
 }

@@ -1,22 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../../api/client';
 import { useAuth } from '../../context/useAuth';
-import { LayoutDashboard, BookOpen, Users, FileText, ClipboardList, RefreshCw } from 'lucide-react';
+import { LayoutDashboard, BookOpen, Users, FileText, ClipboardList, BookMarked, RefreshCw } from 'lucide-react';
+import PageHeader from '../../components/common/PageHeader';
+import WelcomeBanner from '../../components/common/WelcomeBanner';
+import PieChartCard from '../../components/common/PieChartCard';
+import StatCard from '../../components/common/StatCard';
 import type { Course, Note, Assignment } from '../../types';
-
-function StatCard({ label, value, icon: Icon, color }: { label: string; value: number | string; icon: React.ElementType; color: string }) {
-  return (
-    <div className="bg-white rounded-xl shadow-sm p-6 flex items-center gap-4">
-      <div className={`w-12 h-12 ${color} rounded-lg flex items-center justify-center shrink-0`}>
-        <Icon size={24} className="text-white" />
-      </div>
-      <div className="min-w-0">
-        <p className="text-sm text-slate-500">{label}</p>
-        <p className="text-2xl font-bold text-slate-900">{value}</p>
-      </div>
-    </div>
-  );
-}
 
 function SkeletonCard() {
   return (
@@ -35,28 +25,48 @@ export default function Dashboard() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [studentCount, setStudentCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const courseIdOf = (x: string | Course | undefined | null): string => {
+    if (!x) return '';
+    if (typeof x === 'string') return x;
+    const obj = x as unknown as { id?: string; _id?: { toString(): string } };
+    return obj.id || obj._id?.toString?.() || '';
+  };
 
   const fetchData = useCallback(async () => {
     const id = user?.teacher?.id;
     if (!id) return;
-    const courseIds = new Set<string>();
-    const [cRes] = await Promise.all([
-      api.get(`/courses/teacher/${id}`),
-    ]);
+    const cRes = await api.get(`/courses/teacher/${id}`);
     const coursesData: Course[] = cRes.data?.courses || [];
-    coursesData.forEach((c) => courseIds.add(c.id));
     setCourses(coursesData);
 
+    const studentResults = await Promise.all(
+      coursesData.map(async (c) => {
+        try {
+          const res = await api.get(`/courses/${c.id}/students`);
+          return res.data?.students || [];
+        } catch {
+          return [];
+        }
+      })
+    );
+    const studentIds = new Set<string>();
+    studentResults.forEach((list) => (list as { id: string }[]).forEach((s) => studentIds.add(s.id)));
+    setStudentCount(studentIds.size);
+
+    const courseIds = new Set(coursesData.map((c) => c.id));
     const [nRes, aRes] = await Promise.all([
       api.get('/notes'),
       api.get('/assignments'),
     ]);
     const notesData: Note[] = nRes.data?.notes || [];
     const assignmentsData: Assignment[] = aRes.data?.assignments || [];
-    setNotes(notesData.filter((n) => courseIds.has(String(n.courseId))));
-    setAssignments(assignmentsData.filter((a) => courseIds.has(String(a.courseId))));
+
+    setNotes(notesData.filter((n) => courseIds.has(courseIdOf(n.courseId))));
+    setAssignments(assignmentsData.filter((a) => courseIds.has(courseIdOf(a.courseId))));
   }, [user]);
 
   const teacherId = user?.teacher?.id;
@@ -87,10 +97,7 @@ export default function Dashboard() {
   if (error) {
     return (
       <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <LayoutDashboard className="text-indigo-600" size={28} />
-          <h1 className="text-2xl font-bold text-slate-900">Teacher Dashboard</h1>
-        </div>
+        <PageHeader icon={LayoutDashboard} title="Teacher Dashboard" subtitle="Your teaching activity at a glance" />
         <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
           <p className="text-red-700 mb-3">{error}</p>
           <button onClick={handleRetry} className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors">
@@ -101,70 +108,42 @@ export default function Dashboard() {
     );
   }
 
-  const totalStudents = courses.reduce((sum, c) => sum + (c._count?.enrollments || 0), 0);
+  const totalExams = courses.reduce((sum, c) => sum + (c._count?.exams || 0), 0);
 
   const stats = [
-    { label: 'Total Courses', value: courses.length, icon: BookOpen, color: 'bg-blue-500' },
-    { label: 'Total Students', value: totalStudents, icon: Users, color: 'bg-emerald-500' },
-    { label: 'Total Notes', value: notes.length, icon: FileText, color: 'bg-purple-500' },
-    { label: 'Total Assignments', value: assignments.length, icon: ClipboardList, color: 'bg-amber-500' },
+    { label: 'Total Courses', value: courses.length, icon: BookOpen, to: '/teacher/courses' },
+    { label: 'Total Students', value: studentCount, icon: Users, to: '/teacher/courses?students=open' },
+    { label: 'Total Notes', value: notes.length, icon: FileText, to: '/teacher/courses?tab=notes' },
+    { label: 'Total Assignments', value: assignments.length, icon: ClipboardList, to: '/teacher/courses?tab=assignments' },
+    { label: 'Total Exams', value: totalExams, icon: BookMarked, to: '/teacher/courses?tab=exams' },
+  ];
+
+  const contentData = [
+    { name: 'Notes', value: notes.length, color: '#0ea5e9' },
+    { name: 'Assignments', value: assignments.length, color: '#f59e0b' },
+    { name: 'Exams', value: totalExams, color: '#8b5cf6' },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <LayoutDashboard className="text-indigo-600" size={28} />
-        <h1 className="text-2xl font-bold text-slate-900">Teacher Dashboard</h1>
-      </div>
+      <PageHeader icon={LayoutDashboard} title="Teacher Dashboard" subtitle="Your teaching activity at a glance" />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <WelcomeBanner
+        subtitle={
+          courses.length === 1 ? 'You are teaching 1 course.' : `You are teaching ${courses.length} courses.`
+        }
+      />
+
+      {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
+
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
         {loading
-          ? Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
+          ? Array.from({ length: 5 }).map((_, i) => <SkeletonCard key={i} />)
           : stats.map((stat) => <StatCard key={stat.label} {...stat} />)}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm">
-        <div className="p-6 border-b border-slate-200">
-          <div className="flex items-center gap-2">
-            <BookOpen size={20} className="text-slate-500" />
-            <h2 className="text-xl font-semibold text-slate-900">My Courses</h2>
-          </div>
-        </div>
-        {loading ? (
-          <div className="p-6 space-y-3 animate-pulse">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-10 bg-slate-200 rounded" />
-            ))}
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-50">
-                <tr>
-                  <th className="text-left p-4 text-sm font-medium text-slate-500">Name</th>
-                  <th className="text-left p-4 text-sm font-medium text-slate-500">Code</th>
-                  <th className="text-left p-4 text-sm font-medium text-slate-500">Subject</th>
-                  <th className="text-left p-4 text-sm font-medium text-slate-500">Students</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {courses.map((course) => (
-                  <tr key={course.id} className="hover:bg-slate-50">
-                    <td className="p-4 text-sm font-medium text-slate-900">{course.name}</td>
-                    <td className="p-4 text-sm text-slate-600">{course.code}</td>
-                    <td className="p-4 text-sm text-slate-600">{course.subject?.name || '-'}</td>
-                    <td className="p-4 text-sm text-slate-600">{course._count?.enrollments ?? 0}</td>
-                  </tr>
-                ))}
-                {courses.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="p-4 text-center text-sm text-slate-500">No courses assigned</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <PieChartCard title="My Teaching Materials" data={contentData} loading={loading} />
       </div>
     </div>
   );
