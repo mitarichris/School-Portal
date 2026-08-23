@@ -1,21 +1,23 @@
 import multer from 'multer';
 import path from 'path';
-import fs from 'fs';
+import { v2 as cloudinary } from 'cloudinary';
+import { Request, Response, NextFunction } from 'express';
 
-const uploadDir = path.join(__dirname, '../../uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    // eslint-disable-next-line @typescript-eslint/no-namespace
+    namespace Multer {
+      interface File {
+        storedUrl?: string;
+      }
+    }
+  }
 }
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    cb(null, uploadDir);
-  },
-  filename: (_req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
-  },
-});
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+
+const storage = multer.memoryStorage();
 
 const fileFilter = (_req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   const allowed = /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|jpg|jpeg|png|gif|zip|rar)$/i;
@@ -26,8 +28,33 @@ const fileFilter = (_req: any, file: Express.Multer.File, cb: multer.FileFilterC
   }
 };
 
-export const upload = multer({
+const multerUpload = multer({
   storage,
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: MAX_UPLOAD_BYTES },
   fileFilter,
 });
+
+const uploadToCloudinary = (req: Request, res: Response, next: NextFunction) => {
+  const file = req.file;
+  if (!file) return next();
+  const stream = cloudinary.uploader.upload_stream(
+    { folder: 'schoolhub', resource_type: 'auto' },
+    (error, result) => {
+      if (error || !result) return next(error || new Error('File upload failed'));
+      file.storedUrl = result.secure_url;
+      next();
+    }
+  );
+  stream.end(file.buffer);
+};
+
+export const upload = {
+  single(fieldName: string) {
+    return (req: Request, res: Response, next: NextFunction) => {
+      multerUpload.single(fieldName)(req, res, (err: any) => {
+        if (err) return next(err);
+        uploadToCloudinary(req, res, next);
+      });
+    };
+  },
+};

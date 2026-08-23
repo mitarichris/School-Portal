@@ -1,0 +1,9 @@
+{
+  "name": "schoolhub-portal",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SchoolHub - school management portal (client + server + netlify functions)",
+  "dependencies": {
+    "serverless-http": "^3.2.0"
+  }
+}

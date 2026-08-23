@@ -106,7 +106,7 @@ export const createAssignment = async (req: AuthRequest, res: Response) => {
         await Course.updateOne({ _id: courseId, teacherId: null }, { teacherId: teacher._id });
       }
     }
-    const finalFileUrl = req.file ? `/uploads/${req.file.filename}` : fileUrl;
+    const finalFileUrl = req.file ? req.file.storedUrl! : fileUrl;
     const assignment = await Assignment.create({
       title, description, fileUrl: finalFileUrl,
       dueDate: dueDate ? new Date(dueDate) : undefined,
@@ -138,7 +138,7 @@ export const updateAssignment = async (req: AuthRequest, res: Response) => {
       courseId: courseId || undefined,
     };
     if (req.file) {
-      update.fileUrl = `/uploads/${req.file.filename}`;
+      update.fileUrl = req.file.storedUrl!;
     } else if (fileUrl) {
       update.fileUrl = fileUrl;
     }
@@ -193,7 +193,7 @@ export const submitAssignment = async (req: AuthRequest, res: Response) => {
     }
     const student = await Student.findOne({ userId: req.user!.id });
     if (!student) return res.status(403).json({ message: 'Not authorized' });
-    const finalFileUrl = req.file ? `/uploads/${req.file.filename}` : fileUrl;
+    const finalFileUrl = req.file ? req.file.storedUrl! : fileUrl;
     const existing = await Submission.findOne({ studentId: student._id, assignmentId });
     if (existing) {
       return res.status(400).json({ message: 'Already submitted this assignment' });

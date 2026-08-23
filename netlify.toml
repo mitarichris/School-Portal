@@ -1,7 +1,19 @@
 [build]
   command = "cd client && npm install && npm run build"
   publish = "client/dist"
+  functions = "netlify/functions"
 
+[functions]
+  node_bundler = "esbuild"
+
+# API: same-origin serverless backend (client's VITE_API_URL stays unset -> '/api')
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+# SPA fallback for client-side routing (must come last)
 [[redirects]]
   from = "/*"
   to = "/index.html"

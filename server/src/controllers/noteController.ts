@@ -40,7 +40,7 @@ export const createNote = async (req: AuthRequest, res: Response) => {
     if (!(await canAccessCourse(req, courseId))) {
       return res.status(403).json({ message: 'Not authorized to create notes for this course' });
     }
-    const fileUrl = req.file ? `/uploads/${req.file.filename}` : req.body.fileUrl;
+    const fileUrl = req.file ? req.file.storedUrl! : req.body.fileUrl;
     const note = await Note.create({
       title, description, fileUrl, fileType,
       fileSize: req.file ? req.file.size : (fileSize ? parseInt(fileSize) : undefined),
@@ -64,7 +64,7 @@ export const updateNote = async (req: AuthRequest, res: Response) => {
     }
     const update: Record<string, any> = { title, description, courseId: courseId || undefined };
     if (req.file) {
-      update.fileUrl = `/uploads/${req.file.filename}`;
+      update.fileUrl = req.file.storedUrl!;
       update.fileSize = req.file.size;
     } else if (req.body.fileUrl) {
       update.fileUrl = req.body.fileUrl;

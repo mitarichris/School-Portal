@@ -85,7 +85,7 @@ export const createExam = async (req: AuthRequest, res: Response) => {
         await Course.updateOne({ _id: courseId, teacherId: null }, { teacherId: teacher._id });
       }
     }
-    const finalFileUrl = req.file ? `/uploads/${req.file.filename}` : req.body.fileUrl;
+    const finalFileUrl = req.file ? req.file.storedUrl! : req.body.fileUrl;
     const exam = await Exam.create({
       title, description, type,
       fileUrl: finalFileUrl,
@@ -120,7 +120,7 @@ export const updateExam = async (req: AuthRequest, res: Response) => {
       courseId: courseId || undefined,
     };
     if (req.file) {
-      update.fileUrl = `/uploads/${req.file.filename}`;
+      update.fileUrl = req.file.storedUrl!;
       update.fileSize = req.file.size;
     } else if (req.body.fileUrl) {
       update.fileUrl = req.body.fileUrl;
@@ -218,7 +218,7 @@ export const submitExam = async (req: AuthRequest, res: Response) => {
     }
     const student = await Student.findOne({ userId: req.user!.id });
     if (!student) return res.status(403).json({ message: 'Not authorized' });
-    const finalFileUrl = req.file ? `/uploads/${req.file.filename}` : req.body.fileUrl;
+    const finalFileUrl = req.file ? req.file.storedUrl! : req.body.fileUrl;
     const existing = await ExamSubmission.findOne({ studentId: student._id, examId });
     if (existing) {
       return res.status(400).json({ message: 'Already submitted this exam' });
