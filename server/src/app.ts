@@ -3,6 +3,11 @@ import cors from 'cors';
 import mongoose from 'mongoose';
 import path from 'path';
 
+// Global JSON defaults: include virtuals (adds `id` alongside `_id`) on every
+// document, independent of schema/plugin registration order.
+mongoose.set('toJSON', { virtuals: true });
+mongoose.set('toObject', { virtuals: true });
+
 mongoose.plugin((schema) => {
   schema.set('toJSON', { virtuals: true });
   schema.set('toObject', { virtuals: true });
