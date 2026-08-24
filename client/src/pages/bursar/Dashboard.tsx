@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api/client';
 import {
   LayoutDashboard, TrendingUp, TrendingDown, Users, RefreshCw, GraduationCap,
@@ -55,6 +55,8 @@ export default function Dashboard() {
   const [savingBudget, setSavingBudget] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const navigate = useNavigate();
 
   const fetchData = useCallback(async () => {
     const budgetParams: Record<string, string> = {};
@@ -132,6 +134,15 @@ export default function Dashboard() {
   const linkedPayments = (budgetId: string) =>
     linkedPaymentsList.filter((p) => p.budgetId === budgetId && p.paid);
 
+  const handleMonthIncome = () => {
+    if ((summary?.month?.income ?? 0) > 0) {
+      navigate('/bursar/transactions');
+    } else {
+      setNotice('No month income yet...');
+      window.setTimeout(() => setNotice(''), 4000);
+    }
+  };
+
   if (error && !showBudgetForm) {
     return (
       <div className="space-y-6">
@@ -180,11 +191,15 @@ export default function Dashboard() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <StatCard label="Month Income" value={fmt(summary?.month?.income ?? 0)} icon={TrendingUp} color="bg-emerald-50 text-emerald-600" to="/bursar/transactions" />
+          <StatCard label="Month Income" value={fmt(summary?.month?.income ?? 0)} icon={TrendingUp} color="bg-emerald-50 text-emerald-600" onClick={handleMonthIncome} />
           <StatCard label="Month Expenses" value={fmt(summary?.month?.expense ?? 0)} icon={TrendingDown} color="bg-red-50 text-red-600" to="/bursar/transactions" />
-          <StatCard label="Student Fees Collected" value={fmt(studentPaySummary?.totalPaid ?? 0)} icon={GraduationCap} color="bg-sky-50 text-sky-600" to="/bursar/payments?tab=students&status=FULLY_PAID" />
-          <StatCard label="Student Fees Pending" value={fmt(studentPaySummary?.totalPending ?? 0)} icon={Users} color="bg-amber-50 text-amber-600" to="/bursar/payments?tab=students&status=PENDING" />
+          <StatCard label="Student Fees Collected" value={fmt(studentPaySummary?.totalPaid ?? 0)} icon={GraduationCap} color="bg-sky-50 text-sky-600" to="/bursar/payments?tab=students&status=PAID" />
+          <StatCard label="Student Fees Pending" value={fmt(studentPaySummary?.totalPending ?? 0)} icon={Users} color="bg-amber-50 text-amber-600" to="/bursar/payments?tab=students&status=UNPAID" />
         </div>
+      )}
+
+      {notice && (
+        <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-sm">{notice}</div>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

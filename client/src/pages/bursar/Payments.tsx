@@ -471,12 +471,14 @@ function StudentPaymentsSection({ statusFilter }: { statusFilter: string }) {
     PARTIAL: 'partial',
     UNPAID: 'unpaid',
     PENDING: 'with pending fees',
+    PAID: 'who have paid (fully or partially)',
   };
 
   const matchesFilter = (s: Student) => {
     if (!statusFilter) return true;
     const st = studentStatus(s);
     if (statusFilter === 'PENDING') return st !== 'FULLY_PAID';
+    if (statusFilter === 'PAID') return st !== 'UNPAID';
     return st === statusFilter;
   };
 
@@ -766,7 +768,7 @@ function StudentPaymentsSection({ statusFilter }: { statusFilter: string }) {
   );
 }
 
-const VALID_STATUSES = ['FULLY_PAID', 'PARTIAL', 'UNPAID', 'PENDING'];
+const VALID_STATUSES = ['FULLY_PAID', 'PARTIAL', 'UNPAID', 'PENDING', 'PAID'];
 
 export default function Payments() {
   const [searchParams, setSearchParams] = useSearchParams();
