@@ -5,6 +5,7 @@ import type { Student, StudentResultsPayload, Mark, Discipline, StudentResult, E
 import { isPassed, competencyMeta } from '../../utils/competency';
 import { groupStudentsByLevelTrade } from '../../utils/groupStudents';
 import PageHeader from '../../components/common/PageHeader';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface AttendanceRecord {
   id: string;
@@ -42,6 +43,7 @@ interface MarkForm {
 const EMPTY_MARK_FORM: MarkForm = { courseId: '', score: '', totalScore: '100', term: 'Term 1', remarks: '' };
 
 export default function Students() {
+  const { t } = useLanguage();
   const [students, setStudents] = useState<Student[]>([]);
   const [resultsMap, setResultsMap] = useState<Record<string, StudentResultsPayload>>({});
   const [loading, setLoading] = useState(true);
@@ -289,12 +291,12 @@ export default function Students() {
     : groups.filter((g) => `${g.level}::${g.trade}` === selectedKey);
   if (visibleGroups.length === 0) visibleGroups = groups.slice(0, 1);
 
-  if (loading) return <div className="p-6 text-slate-500">Loading students...</div>;
+  if (loading) return <div className="p-6 text-slate-500">{t('common.loading')}</div>;
 
   if (error) {
     return (
       <div className="space-y-6">
-        <PageHeader icon={GraduationCap} title="Students" subtitle="Review students & their results" />
+        <PageHeader icon={GraduationCap} title={t('students.title')} subtitle={t('dashboard.overview')} />
         <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
           <p className="text-red-700 mb-3">{error}</p>
           <button onClick={handleRetry} className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors">
@@ -307,23 +309,23 @@ export default function Students() {
 
   const tabs = [
     { key: 'grades' as const, label: 'Grades & Scores', icon: <BarChart3 size={16} /> },
-    { key: 'marks' as const, label: 'Marks', icon: <FileText size={16} /> },
-    { key: 'attendance' as const, label: 'Attendance', icon: <CalendarCheck size={16} /> },
-    { key: 'discipline' as const, label: 'Discipline', icon: <AlertTriangle size={16} /> },
+    { key: 'marks' as const, label: t('nav.marks'), icon: <FileText size={16} /> },
+    { key: 'attendance' as const, label: t('nav.attendance'), icon: <CalendarCheck size={16} /> },
+    { key: 'discipline' as const, label: t('nav.discipline'), icon: <AlertTriangle size={16} /> },
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader icon={GraduationCap} title="Students" subtitle="Review students & their results" />
+    <div className="space-y-4 sm:space-y-6">
+      <PageHeader icon={GraduationCap} title={t('students.title')} subtitle={t('dashboard.overview')} />
 
       {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="class-select" className="text-sm font-medium text-slate-600">Class:</label>
+      <div className="bg-white rounded-xl shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <label htmlFor="class-select" className="text-sm font-medium text-slate-600">{t('reportCards.course')}:</label>
         <select id="class-select" value={selectedKey}
           onChange={(e) => setSelectedClass(e.target.value)}
           className="w-full sm:w-auto border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
-          <option value="all">All Classes ({students.length})</option>
+          <option value="all">{t('students.allClasses')} ({students.length})</option>
           {groups.map((g) => (
             <option key={`${g.level}::${g.trade}`} value={`${g.level}::${g.trade}`}>
               {g.level} {g.trade} Students ({g.students.length})
@@ -657,25 +659,25 @@ export default function Students() {
 
       <div className="bg-white rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="w-full min-w-[700px]">
             <thead className="bg-slate-50">
               <tr>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Student</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Level</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Trade</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Submitted</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Competent</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Competency Rate</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Promotion</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Action</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500">{t('reportCards.student')}</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500 hidden sm:table-cell">{t('students.level')}</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500 hidden md:table-cell">{t('students.trade')}</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500 hidden lg:table-cell">Submitted</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500 hidden lg:table-cell">Competent</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500 hidden lg:table-cell">{t('dashboard.competencyRate')}</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500">{t('common.status')}</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500">{t('common.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               {visibleGroups.map((group) => (
                 <Fragment key={`${group.level}::${group.trade}`}>
                   <tr className="bg-slate-100">
-                    <td colSpan={8} className="px-4 py-2.5 text-sm font-semibold text-slate-700">
-                      {group.level} {group.trade} Students ({group.students.length})
+                    <td colSpan={8} className="px-3 sm:px-4 py-2.5 text-sm font-semibold text-slate-700">
+                      {group.level} {group.trade} {t('nav.students')} ({group.students.length})
                     </td>
                   </tr>
                   {group.students.map((s) => {
@@ -686,35 +688,36 @@ export default function Students() {
                     const passRate = graded.length > 0 ? Math.round((passed / graded.length) * 100) : 0;
                     return (
                       <tr key={s.id} className="hover:bg-slate-50">
-                        <td className="p-4 text-sm font-medium text-slate-900">
+                        <td className="p-3 sm:p-4 text-sm font-medium text-slate-900">
                           <button onClick={() => openView(s)}
                             className="flex items-center gap-2 text-slate-900 hover:text-sky-600 transition-colors">
-                            <Eye size={16} className="text-slate-400" />
-                            {nameOf(s)}
+                            <Eye size={16} className="text-slate-400 shrink-0" />
+                            <span className="truncate">{nameOf(s)}</span>
                           </button>
+                          <span className="sm:hidden text-xs text-slate-500 ml-6 block">{s.level || '-'} &middot; {tradeOf(s)}</span>
                         </td>
-                        <td className="p-4 text-sm text-slate-600">{s.level || '-'}</td>
-                        <td className="p-4 text-sm text-slate-600">{tradeOf(s)}</td>
-                        <td className="p-4 text-sm text-slate-600">{results.length}</td>
-                        <td className="p-4 text-sm text-emerald-600">{passed}</td>
-                        <td className="p-4 text-sm text-slate-600">{graded.length > 0 ? `${passRate}%` : '-'}</td>
-                        <td className="p-4">
+                        <td className="p-3 sm:p-4 text-sm text-slate-600 hidden sm:table-cell">{s.level || '-'}</td>
+                        <td className="p-3 sm:p-4 text-sm text-slate-600 hidden md:table-cell">{tradeOf(s)}</td>
+                        <td className="p-3 sm:p-4 text-sm text-slate-600 hidden lg:table-cell">{results.length}</td>
+                        <td className="p-3 sm:p-4 text-sm text-emerald-600 hidden lg:table-cell">{passed}</td>
+                        <td className="p-3 sm:p-4 text-sm text-slate-600 hidden lg:table-cell">{graded.length > 0 ? `${passRate}%` : '-'}</td>
+                        <td className="p-3 sm:p-4">
                           {s.passedLevel ? (
-                            <span className="inline-flex items-center text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">PROMOTED</span>
+                            <span className="inline-flex items-center text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">{t('students.promoted')}</span>
                           ) : (
-                            <span className="inline-flex items-center text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">NOT PROMOTED</span>
+                            <span className="inline-flex items-center text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">{t('students.notPromoted')}</span>
                           )}
                         </td>
-                        <td className="p-4">
-                          <div className="flex items-center gap-3">
+                        <td className="p-3 sm:p-4">
+                          <div className="flex items-center gap-2 sm:gap-3">
                             <button onClick={() => openView(s)}
-                              className="flex items-center gap-1 text-sm text-sky-600 hover:text-sky-800 transition-colors">
-                              <Eye size={16} /> View
+                              className="flex items-center gap-1 text-xs sm:text-sm text-sky-600 hover:text-sky-800 transition-colors">
+                              <Eye size={14} /> <span className="hidden sm:inline">View</span>
                             </button>
                             <button onClick={() => togglePromotion(s)} disabled={savingId === s.id}
-                              className="inline-flex items-center gap-1 text-sm text-sky-600 hover:text-sky-800 transition-colors disabled:opacity-50">
-                              <ArrowUpCircle size={16} />
-                              {savingId === s.id ? '...' : s.passedLevel ? 'Undo' : 'Promote'}
+                              className="inline-flex items-center gap-1 text-xs sm:text-sm text-sky-600 hover:text-sky-800 transition-colors disabled:opacity-50">
+                              <ArrowUpCircle size={14} />
+                              {savingId === s.id ? '...' : s.passedLevel ? 'Undo' : t('students.promote')}
                             </button>
                           </div>
                         </td>

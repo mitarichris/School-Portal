@@ -4,6 +4,7 @@ import PageHeader from '../../components/common/PageHeader';
 import DayOffsPanel from '../../components/common/DayOffsPanel';
 import { Megaphone, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 import type { Announcement } from '../../types';
+import { useLanguage } from '../../context/LanguageContext';
 
 const priorityIcon = (p?: string) => {
   switch (p) {
@@ -22,6 +23,7 @@ const priorityColor = (p?: string) => {
 };
 
 export default function DosAnnouncements() {
+  const { t } = useLanguage();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -41,12 +43,12 @@ export default function DosAnnouncements() {
     return () => { cancelled = true; };
   }, []);
 
-  if (loading) return <div className="p-6 text-slate-500">Loading announcements...</div>;
+  if (loading) return <div className="p-6 text-slate-500">{t('common.loading')}</div>;
   if (error) return <div className="p-6 text-red-600">{error}</div>;
 
   return (
-    <div className="space-y-6">
-      <PageHeader icon={Megaphone} title="Announcements" subtitle="School announcements and days off" />
+    <div className="space-y-4 sm:space-y-6">
+      <PageHeader icon={Megaphone} title={t('nav.announcements')} subtitle={t('dashboard.overview')} />
 
       <DayOffsPanel />
 

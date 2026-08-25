@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../../api/client';
 import { CalendarCheck, CheckCircle2, XCircle, CalendarDays } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
+import { useLanguage } from '../../context/LanguageContext';
 
 const toISODate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -46,6 +47,7 @@ function getWeekDays(): { iso: string; short: string; dayNum: number }[] {
 }
 
 export default function StaffSelfAttendance() {
+  const { t } = useLanguage();
   const [todayInfo, setTodayInfo] = useState<TodayInfo | null>(null);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [selectedDate, setSelectedDate] = useState(todayStr());
@@ -137,11 +139,11 @@ export default function StaffSelfAttendance() {
     </div>
   );
 
-  if (loading) return <div className="p-6 text-slate-500">Loading...</div>;
+  if (loading) return <div className="p-6 text-slate-500">{t('common.loading')}</div>;
 
   return (
-    <div className="space-y-6">
-      <PageHeader icon={CalendarCheck} title="My Attendance" subtitle="Check if you marked your attendance on any day" actions={datePicker} />
+    <div className="space-y-4 sm:space-y-6">
+      <PageHeader icon={CalendarCheck} title={t('nav.myAttendance')} subtitle={t('dashboard.overview')} actions={datePicker} />
 
       <div className="bg-white rounded-xl shadow-sm p-5">
         {selectedIsWeekend && !recordForDate ? (

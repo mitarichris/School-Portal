@@ -3,6 +3,7 @@ import api from '../../api/client';
 import TimetableManager from '../../components/timetable/TimetableManager';
 import { UserCheck } from 'lucide-react';
 import type { Teacher as TeacherType, Course } from '../../types';
+import { useLanguage } from '../../context/LanguageContext';
 
 const todayStr = () => {
   const d = new Date();
@@ -36,6 +37,7 @@ interface TeacherAttendanceEntry {
 }
 
 export default function DosTimetable() {
+  const { t } = useLanguage();
   const [date, setDate] = useState(todayStr());
   const [teachers, setTeachers] = useState<TeacherAttendanceEntry[]>([]);
   const [loading, setLoading] = useState(true);

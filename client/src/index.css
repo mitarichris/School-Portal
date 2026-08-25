@@ -1,1 +1,91 @@
 @import "tailwindcss";
+
+/* Black & White Mode */
+.bw-mode * {
+  filter: grayscale(100%);
+}
+
+.bw-mode .bg-sky-600,
+.bw-mode .bg-sky-500,
+.bw-mode .bg-sky-100 {
+  background-color: #374151 !important;
+}
+
+.bw-mode .text-sky-600,
+.bw-mode .text-sky-500 {
+  color: #374151 !important;
+}
+
+.bw-mode .bg-emerald-100,
+.bw-mode .bg-emerald-50 {
+  background-color: #e5e7eb !important;
+}
+
+.bw-mode .text-emerald-700,
+.bw-mode .text-emerald-600 {
+  color: #111827 !important;
+}
+
+.bw-mode .bg-blue-950 {
+  background-color: #000000 !important;
+}
+
+.bw-mode .bg-blue-900 {
+  background-color: #1a1a1a !important;
+}
+
+.bw-mode .bg-blue-800 {
+  background-color: #2a2a2a !important;
+}
+
+.bw-mode .bg-blue-400 {
+  background-color: #9ca3af !important;
+}
+
+.bw-mode .text-blue-400 {
+  color: #9ca3af !important;
+}
+
+.bw-mode .bg-red-100,
+.bw-mode .bg-red-50 {
+  background-color: #d1d5db !important;
+}
+
+.bw-mode .text-red-600,
+.bw-mode .text-red-700 {
+  color: #111827 !important;
+}
+
+.bw-mode .bg-amber-100,
+.bw-mode .bg-amber-50 {
+  background-color: #e5e7eb !important;
+}
+
+.bw-mode .text-amber-600,
+.bw-mode .text-amber-700 {
+  color: #111827 !important;
+}
+
+.bw-mode .bg-green-100,
+.bw-mode .bg-green-50 {
+  background-color: #e5e7eb !important;
+}
+
+.bw-mode .text-green-600,
+.bw-mode .text-green-700 {
+  color: #111827 !important;
+}
+
+/* Responsive scroll */
+.scrollbar-thin::-webkit-scrollbar {
+  height: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}

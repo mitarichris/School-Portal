@@ -7,8 +7,10 @@ import PageHeader from '../../components/common/PageHeader';
 import WelcomeBanner from '../../components/common/WelcomeBanner';
 import PieChartCard from '../../components/common/PieChartCard';
 import StatCard from '../../components/common/StatCard';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function Dashboard() {
+  const { t } = useLanguage();
   const [studentsCount, setStudentsCount] = useState(0);
   const [teachersCount, setTeachersCount] = useState(0);
   const [coursesCount, setCoursesCount] = useState(0);
@@ -58,7 +60,7 @@ export default function Dashboard() {
   if (error) {
     return (
       <div className="space-y-6">
-        <PageHeader icon={LayoutDashboard} title="Dean of Studies Dashboard" subtitle="Academic performance at a glance" />
+        <PageHeader icon={LayoutDashboard} title={t('section.deanOfStudies') + ' ' + t('nav.dashboard')} subtitle={t('dashboard.overview')} />
         <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
           <p className="text-red-700 mb-3">{error}</p>
           <button onClick={handleRetry} className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors">
@@ -70,21 +72,16 @@ export default function Dashboard() {
   }
 
   const allResults = results.flatMap((s) => s.results);
-  const statusCounts = {
-    COMPETENT: allResults.filter((r) => r.status === 'COMPETENT').length,
-    GOOD: allResults.filter((r) => r.status === 'GOOD').length,
-    NOT_YET_COMPETENT: allResults.filter((r) => r.status === 'NOT_YET_COMPETENT').length,
-    PENDING: allResults.filter((r) => r.status === 'PENDING').length,
-  };
-  const competencyData = [
-    { name: 'Competent', value: statusCounts.COMPETENT, color: '#10b981' },
-    { name: 'Good', value: statusCounts.GOOD, color: '#0ea5e9' },
-    { name: 'Not Yet Competent', value: statusCounts.NOT_YET_COMPETENT, color: '#ef4444' },
-    { name: 'Pending', value: statusCounts.PENDING, color: '#94a3b8' },
-  ];
   const graded = allResults.filter((r) => r.status !== 'PENDING');
   const passed = allResults.filter((r) => isPassed(r.status));
   const passRate = graded.length > 0 ? Math.round((passed.length / graded.length) * 100) : 0;
+
+  const competencyData = [
+    { name: t('competency.competent'), value: allResults.filter((r) => r.status === 'COMPETENT').length, color: '#10b981' },
+    { name: t('competency.good'), value: allResults.filter((r) => r.status === 'GOOD').length, color: '#0ea5e9' },
+    { name: t('competency.notYetCompetent'), value: allResults.filter((r) => r.status === 'NOT_YET_COMPETENT').length, color: '#ef4444' },
+    { name: t('competency.pending'), value: allResults.filter((r) => r.status === 'PENDING').length, color: '#94a3b8' },
+  ];
 
   const topPerformers = [...results]
     .map((s) => {
@@ -97,19 +94,19 @@ export default function Dashboard() {
     .slice(0, 5);
 
   const stats = [
-    { label: 'Students', value: studentsCount, icon: GraduationCap, to: '/dos/students' },
-    { label: 'Teachers', value: teachersCount, icon: UserCheck, to: '/dos/teachers' },
-    { label: 'Courses', value: coursesCount, icon: BookOpen, to: '/dos/teachers' },
-    { label: 'Competency Rate', value: `${passRate}%`, icon: BarChart3, to: '/dos/report-cards' },
+    { label: t('dashboard.students'), value: studentsCount, icon: GraduationCap, to: '/dos/students' },
+    { label: t('dashboard.teachers'), value: teachersCount, icon: UserCheck, to: '/dos/teachers' },
+    { label: t('dashboard.courses'), value: coursesCount, icon: BookOpen, to: '/dos/teachers' },
+    { label: t('dashboard.competencyRate'), value: `${passRate}%`, icon: BarChart3, to: '/dos/report-cards' },
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader icon={LayoutDashboard} title="Dean of Studies Dashboard" subtitle="Academic performance at a glance" />
+    <div className="space-y-4 sm:space-y-6">
+      <PageHeader icon={LayoutDashboard} title={t('section.deanOfStudies') + ' ' + t('nav.dashboard')} subtitle={t('dashboard.overview')} />
 
-      <WelcomeBanner subtitle="Track the academic health of your school." />
+      <WelcomeBanner subtitle={t('dashboard.overview')} />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         {loading
           ? Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="bg-white rounded-xl shadow-sm p-6 animate-pulse">
@@ -120,41 +117,42 @@ export default function Dashboard() {
           : stats.map((stat) => <StatCard key={stat.label} {...stat} />)}
       </div>
 
-      <PieChartCard title="Results by Competency Status" data={competencyData} loading={loading} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        <PieChartCard title={t('dashboard.competencyRate')} data={competencyData} loading={loading} />
 
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-200">
-          <h2 className="text-lg font-semibold text-slate-900">Top Performers</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-slate-50">
-              <tr>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Student</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Level</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Trade</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Competency Rate</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {topPerformers.map((s) => (
-                <tr key={s.student.id} className="hover:bg-slate-50">
-                  <td className="p-4 text-sm font-medium text-slate-900">{s.student.name || '-'}</td>
-                  <td className="p-4 text-sm text-slate-600">{s.student.level || '-'}</td>
-                  <td className="p-4 text-sm text-slate-600">{s.student.trade || '-'}</td>
-                  <td className="p-4 text-sm text-emerald-600">{s.passRate}%</td>
-                </tr>
-              ))}
-              {topPerformers.length === 0 && (
+        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div className="p-4 border-b border-slate-200">
+            <h2 className="text-lg font-semibold text-slate-900">{t('dashboard.topPerformers')}</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-slate-50">
                 <tr>
-                  <td colSpan={4} className="p-4 text-center text-sm text-slate-500">No graded results yet</td>
+                  <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500">{t('reportCards.student')}</th>
+                  <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500 hidden sm:table-cell">{t('students.level')}</th>
+                  <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500 hidden md:table-cell">{t('students.trade')}</th>
+                  <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500">{t('dashboard.competencyRate')}</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {topPerformers.map((s) => (
+                  <tr key={s.student.id} className="hover:bg-slate-50">
+                    <td className="p-3 sm:p-4 text-sm font-medium text-slate-900">{s.student.name || '-'}</td>
+                    <td className="p-3 sm:p-4 text-sm text-slate-600 hidden sm:table-cell">{s.student.level || '-'}</td>
+                    <td className="p-3 sm:p-4 text-sm text-slate-600 hidden md:table-cell">{s.student.trade || '-'}</td>
+                    <td className="p-3 sm:p-4 text-sm text-emerald-600 font-medium">{s.passRate}%</td>
+                  </tr>
+                ))}
+                {topPerformers.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="p-4 text-center text-sm text-slate-500">{t('results.noResults')}</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
-
     </div>
   );
 }

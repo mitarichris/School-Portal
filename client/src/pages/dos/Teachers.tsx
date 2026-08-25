@@ -3,6 +3,7 @@ import api from '../../api/client';
 import { UserCheck, Search } from 'lucide-react';
 import type { Teacher, Course, Department } from '../../types';
 import PageHeader from '../../components/common/PageHeader';
+import { useLanguage } from '../../context/LanguageContext';
 
 const LEVEL_ORDER = ['Level 3', 'Level 4', 'Level 5'];
 const DEPT_ORDER = ['CSA', 'SWD', 'NIT', 'MUP'];
@@ -52,6 +53,7 @@ const groupTeachersByClass = (teachers: Teacher[]): ClassGroup[] => {
 };
 
 export default function Teachers() {
+  const { t } = useLanguage();
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -73,8 +75,8 @@ export default function Teachers() {
     return () => { cancelled = true; };
   }, []);
 
-  const teacherName = (t: Teacher) =>
-    t.userId && typeof t.userId === 'object' ? `${t.userId.firstName} ${t.userId.lastName}` : '-';
+  const teacherName = (teach: Teacher) =>
+    teach.userId && typeof teach.userId === 'object' ? `${teach.userId.firstName} ${teach.userId.lastName}` : '-';
 
   const matchesSearch = (teacher: Teacher) => {
     const q = searchTerm.trim().toLowerCase();
@@ -87,24 +89,24 @@ export default function Teachers() {
     return name.includes(q) || email.includes(q) || qual.includes(q) || courses.includes(q);
   };
 
-  if (loading) return <div className="p-6 text-slate-500">Loading teachers...</div>;
+  if (loading) return <div className="p-6 text-slate-500">{t('common.loading')}</div>;
   if (error) return <div className="p-6 text-red-600">{error}</div>;
 
   const allGroups = groupTeachersByClass(teachers);
   const selectedKey = selectedClass || (allGroups[0] ? `${allGroups[0].level}::${allGroups[0].trade}` : 'all');
 
   return (
-    <div className="space-y-6">
-      <PageHeader icon={UserCheck} title="Teachers" subtitle="Manage teaching staff & courses" />
+    <div className="space-y-4 sm:space-y-6">
+      <PageHeader icon={UserCheck} title={t('nav.teachers')} subtitle={t('dashboard.overview')} />
 
       {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
 
-      <div className="bg-white rounded-xl shadow-sm p-4 flex flex-wrap items-center gap-4">
-        <div className="relative flex-1 min-w-0 sm:min-w-[220px] sm:max-w-xs">
+      <div className="bg-white rounded-xl shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="relative flex-1 min-w-0">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Search teachers by name, course or level..."
+            placeholder={t('teachers.searchPlaceholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none"
@@ -115,10 +117,10 @@ export default function Teachers() {
           onChange={(e) => setSelectedClass(e.target.value === 'all' ? '' : e.target.value)}
           className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 outline-none"
         >
-          <option value="all">All Classes ({teachers.length})</option>
+          <option value="all">{t('students.allClasses')} ({teachers.length})</option>
           {allGroups.map((g) => (
             <option key={`${g.level}::${g.trade}`} value={`${g.level}::${g.trade}`}>
-              {g.level === 'Unassigned' && g.trade === 'Unassigned' ? 'Unassigned' : `${g.level} ${g.trade}`} Teachers ({g.teachers.length})
+              {g.level === 'Unassigned' && g.trade === 'Unassigned' ? 'Unassigned' : `${g.level} ${g.trade}`} ({g.teachers.length})
             </option>
           ))}
         </select>
@@ -126,15 +128,14 @@ export default function Teachers() {
 
       <div className="bg-white rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="w-full min-w-[600px]">
             <thead className="bg-slate-50">
               <tr>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Name</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Email</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Trade</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Level</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Qualification</th>
-                <th className="text-left p-4 text-sm font-medium text-slate-500">Courses</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500">{t('reportCards.student')}</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500 hidden sm:table-cell">{t('auth.email')}</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500 hidden md:table-cell">{t('students.trade')}</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500 hidden lg:table-cell">{t('students.level')}</th>
+                <th className="text-left p-3 sm:p-4 text-sm font-medium text-slate-500 hidden lg:table-cell">{t('nav.courses')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -148,27 +149,26 @@ export default function Teachers() {
                 if (filteredGroups.length === 0) {
                   return (
                     <tr>
-                      <td colSpan={6} className="p-4 text-center text-sm text-slate-500">No teachers found</td>
+                      <td colSpan={5} className="p-4 text-center text-sm text-slate-500">{t('reportCards.noStudents')}</td>
                     </tr>
                   );
                 }
                 return filteredGroups.map((group) => (
                   <Fragment key={`${group.level}::${group.trade}`}>
                     <tr className="bg-slate-100">
-                      <td colSpan={6} className="px-4 py-2.5 text-sm font-semibold text-slate-700">
-                        {group.level === 'Unassigned' && group.trade === 'Unassigned' ? 'Unassigned' : `${group.level} ${group.trade}`} Teachers ({group.teachers.length})
+                      <td colSpan={5} className="px-3 sm:px-4 py-2.5 text-sm font-semibold text-slate-700">
+                        {group.level === 'Unassigned' && group.trade === 'Unassigned' ? 'Unassigned' : `${group.level} ${group.trade}`} {t('nav.teachers')} ({group.teachers.length})
                       </td>
                     </tr>
                     {group.teachers.map((teacher) => (
                       <tr key={teacher.id} className="hover:bg-slate-50">
-                        <td className="p-4 text-sm font-medium text-slate-900">{teacherName(teacher)}</td>
-                        <td className="p-4 text-sm text-slate-600">
+                        <td className="p-3 sm:p-4 text-sm font-medium text-slate-900">{teacherName(teacher)}</td>
+                        <td className="p-3 sm:p-4 text-sm text-slate-600 hidden sm:table-cell">
                           {teacher.userId && typeof teacher.userId === 'object' ? teacher.userId.email : '-'}
                         </td>
-                        <td className="p-4 text-sm text-slate-600">{group.trade}</td>
-                        <td className="p-4 text-sm text-slate-600">{group.level}</td>
-                        <td className="p-4 text-sm text-slate-600">{teacher.qualification || '-'}</td>
-                        <td className="p-4 text-sm text-slate-600">
+                        <td className="p-3 sm:p-4 text-sm text-slate-600 hidden md:table-cell">{group.trade}</td>
+                        <td className="p-3 sm:p-4 text-sm text-slate-600 hidden lg:table-cell">{group.level}</td>
+                        <td className="p-3 sm:p-4 text-sm text-slate-600 hidden lg:table-cell">
                           {teacherCourseList(teacher)
                             .filter((c) => c.level === group.level && courseTrade(c) === group.trade)
                             .map((c) => (c.code ? `${c.code} - ${c.name}` : c.name))

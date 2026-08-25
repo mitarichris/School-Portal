@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
-import { GraduationCap, Mail, Lock, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+import { GraduationCap, Mail, Lock, CheckCircle2, ShieldCheck, Globe } from 'lucide-react';
 import PasswordInput from '../../components/common/PasswordInput';
+import { useTheme } from '../../context/ThemeContext';
+import { Sun, Moon } from 'lucide-react';
 
 const features = [
-  { title: 'Academic records', subtitle: 'Results, marks & report cards in one place' },
-  { title: 'Timetables & courses', subtitle: 'Planned, managed and always up to date' },
-  { title: 'Attendance tracking', subtitle: 'Student and teacher attendance, daily' },
-  { title: 'Parent communication', subtitle: 'Announcements that reach every parent' },
+  { titleKey: 'nav.courses' as const, subtitleKey: 'nav.reportCards' as const },
+  { titleKey: 'nav.timetable' as const, subtitleKey: 'nav.announcements' as const },
+  { titleKey: 'nav.attendance' as const, subtitleKey: 'nav.students' as const },
+  { titleKey: 'nav.announcements' as const, subtitleKey: 'nav.myChildren' as const },
 ];
 
 export default function Login() {
@@ -17,6 +20,8 @@ export default function Login() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const { login } = useAuth();
+  const { language, setLanguage, t } = useLanguage();
+  const { bwMode, toggleBwMode } = useTheme();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -40,6 +45,22 @@ export default function Login() {
       <div className="absolute -bottom-40 -right-24 w-[28rem] h-[28rem] bg-blue-400/20 rounded-full blur-3xl" />
       <div className="absolute top-1/3 right-1/4 w-64 h-64 bg-sky-300/10 rounded-full blur-2xl" />
 
+      <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+        <button
+          onClick={() => setLanguage(language === 'en' ? 'fr' : 'en')}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 text-white text-sm font-medium hover:bg-white/20 transition-colors"
+        >
+          <Globe size={16} />
+          {language === 'en' ? 'Francais' : 'English'}
+        </button>
+        <button
+          onClick={toggleBwMode}
+          className="flex items-center justify-center w-9 h-9 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
+        >
+          {bwMode ? <Sun size={16} /> : <Moon size={16} />}
+        </button>
+      </div>
+
       <div className="w-full max-w-5xl bg-white rounded-3xl shadow-2xl overflow-hidden grid lg:grid-cols-2 relative z-10">
         <div className="hidden lg:flex flex-col justify-between p-10 bg-gradient-to-br from-blue-950 via-blue-900 to-sky-900 text-white">
           <div>
@@ -57,11 +78,11 @@ export default function Login() {
             </p>
             <ul className="mt-8 space-y-4">
               {features.map((f) => (
-                <li key={f.title} className="flex items-start gap-3">
+                <li key={f.titleKey} className="flex items-start gap-3">
                   <CheckCircle2 size={20} className="text-sky-400 mt-0.5 shrink-0" />
                   <div>
-                    <p className="font-medium">{f.title}</p>
-                    <p className="text-sm text-sky-300">{f.subtitle}</p>
+                    <p className="font-medium">{t(f.titleKey)}</p>
+                    <p className="text-sm text-sky-300">{t(f.subtitleKey)}</p>
                   </div>
                 </li>
               ))}
@@ -72,7 +93,7 @@ export default function Login() {
           </p>
         </div>
 
-        <div className="p-8 sm:p-12">
+        <div className="p-6 sm:p-8 lg:p-12">
           <div className="lg:hidden flex items-center gap-3 mb-8">
             <div className="w-11 h-11 bg-sky-600 rounded-xl flex items-center justify-center">
               <GraduationCap size={24} className="text-white" />
@@ -83,14 +104,14 @@ export default function Login() {
             </div>
           </div>
 
-          <h1 className="text-2xl font-bold text-slate-900">Welcome back</h1>
-          <p className="text-slate-500 mt-1 mb-8">Sign in to continue to your account</p>
+          <h1 className="text-2xl font-bold text-slate-900">{t('auth.welcomeBack')}</h1>
+          <p className="text-slate-500 mt-1 mb-8">{t('auth.signInTo')}</p>
 
           {error && <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1.5">Email</label>
+              <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1.5">{t('auth.email')}</label>
               <div className="relative">
                 <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input id="email" type="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(''); }} required autoFocus
@@ -99,7 +120,7 @@ export default function Login() {
               </div>
             </div>
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+              <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1.5">{t('auth.password')}</label>
               <div className="relative">
                 <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 z-10" />
                 <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required
@@ -109,7 +130,7 @@ export default function Login() {
             </div>
             <button type="submit" disabled={submitting}
               className="w-full py-2.5 bg-sky-600 text-white rounded-lg font-medium hover:bg-sky-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
-              {submitting ? 'Signing in...' : 'Sign In'}
+              {submitting ? t('common.loading') : t('auth.signIn')}
             </button>
           </form>
 

@@ -5,6 +5,7 @@ import type { Student, Mark, Enrollment } from '../../types';
 import { competencyMeta } from '../../utils/competency';
 import { groupStudentsByLevelTrade, departmentOf } from '../../utils/groupStudents';
 import PageHeader from '../../components/common/PageHeader';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface MarksStudent extends Student {
   enrollments?: Enrollment[];
@@ -22,6 +23,7 @@ interface MarkForm {
 const EMPTY_FORM: MarkForm = { courseId: '', score: '', totalScore: '100', term: 'Term 1', remarks: '' };
 
 export default function Marks() {
+  const { t } = useLanguage();
   const [students, setStudents] = useState<MarksStudent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -190,7 +192,7 @@ export default function Marks() {
     }
   };
 
-  if (loading) return <div className="p-6 text-slate-500">Loading marks...</div>;
+  if (loading) return <div className="p-6 text-slate-500">{t('common.loading')}</div>;
 
   const nameOf = (s: Student) => {
     if (s.userId && typeof s.userId === 'object') return `${s.userId.firstName} ${s.userId.lastName}`.trim() || s.id;
@@ -406,17 +408,17 @@ export default function Marks() {
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader icon={BarChart3} title="Marks" subtitle="Record & review student marks" />
+    <div className="space-y-4 sm:space-y-6">
+      <PageHeader icon={BarChart3} title={t('nav.marks')} subtitle={t('dashboard.overview')} />
 
       {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
 
-      <div className="bg-white rounded-xl shadow-sm p-4 flex flex-wrap items-center gap-4">
-        <div className="relative flex-1 min-w-0 sm:min-w-[220px] sm:max-w-xs">
+      <div className="bg-white rounded-xl shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="relative flex-1 min-w-0">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Search students by name..."
+            placeholder={t('students.searchPlaceholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none"
@@ -427,7 +429,7 @@ export default function Marks() {
           onChange={(e) => setSelectedClass(e.target.value)}
           className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-sky-500 outline-none"
         >
-          <option value="">All Classes ({students.length})</option>
+          <option value="">{t('students.allClasses')} ({students.length})</option>
           {groups.map((g) => (
             <option key={`${g.level}::${g.trade}`} value={`${g.level}::${g.trade}`}>
               {g.level} {g.trade} Students ({g.students.length})

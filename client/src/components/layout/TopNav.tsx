@@ -1,87 +1,94 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
+import { useTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
+import type { Language } from '../../context/LanguageContext';
 import {
   LayoutDashboard, Users, BookOpen, GraduationCap, ClipboardList,
   CalendarCheck, CalendarDays, FileText, Megaphone,
   Building2, BookMarked, UserCheck, LogOut, ChevronDown, BarChart3, Wallet, Phone,
+  Sun, Moon, Globe,
 } from 'lucide-react';
 
 interface LinkItem {
   to: string;
-  label: string;
+  labelKey: string;
   icon: React.ReactNode;
 }
 
 const roleLinks: Record<string, LinkItem[]> = {
   ADMIN: [
-    { to: '/admin/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={16} /> },
-    { to: '/admin/levels-trades', label: 'Levels & Trades', icon: <Building2 size={16} /> },
-    { to: '/admin/users', label: 'Users', icon: <Users size={16} /> },
-    { to: '/admin/timetable', label: 'Timetable', icon: <CalendarCheck size={16} /> },
-    { to: '/admin/staff-attendance', label: 'Staff Attendance', icon: <UserCheck size={16} /> },
-    { to: '/admin/announcements', label: 'Announcements', icon: <Megaphone size={16} /> },
+    { to: '/admin/dashboard', labelKey: 'nav.dashboard', icon: <LayoutDashboard size={16} /> },
+    { to: '/admin/levels-trades', labelKey: 'nav.levelsTrades', icon: <Building2 size={16} /> },
+    { to: '/admin/users', labelKey: 'nav.users', icon: <Users size={16} /> },
+    { to: '/admin/timetable', labelKey: 'nav.timetable', icon: <CalendarCheck size={16} /> },
+    { to: '/admin/staff-attendance', labelKey: 'nav.staffAttendance', icon: <UserCheck size={16} /> },
+    { to: '/admin/announcements', labelKey: 'nav.announcements', icon: <Megaphone size={16} /> },
   ],
   DOS: [
-    { to: '/dos/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={16} /> },
-    { to: '/dos/students', label: 'Students', icon: <GraduationCap size={16} /> },
-    { to: '/dos/teachers', label: 'Teachers', icon: <UserCheck size={16} /> },
-    { to: '/dos/report-cards', label: 'Report Cards', icon: <BarChart3 size={16} /> },
-    { to: '/dos/timetable', label: 'Timetable & Teacher Attendance', icon: <CalendarCheck size={16} /> },
-    { to: '/dos/staff-attendance', label: 'My Attendance', icon: <UserCheck size={16} /> },
-    { to: '/dos/announcements', label: 'Announcements', icon: <Megaphone size={16} /> },
+    { to: '/dos/dashboard', labelKey: 'nav.dashboard', icon: <LayoutDashboard size={16} /> },
+    { to: '/dos/students', labelKey: 'nav.students', icon: <GraduationCap size={16} /> },
+    { to: '/dos/teachers', labelKey: 'nav.teachers', icon: <UserCheck size={16} /> },
+    { to: '/dos/report-cards', labelKey: 'nav.reportCards', icon: <BarChart3 size={16} /> },
+    { to: '/dos/timetable', labelKey: 'nav.timetableTeacher', icon: <CalendarCheck size={16} /> },
+    { to: '/dos/staff-attendance', labelKey: 'nav.myAttendance', icon: <UserCheck size={16} /> },
+    { to: '/dos/announcements', labelKey: 'nav.announcements', icon: <Megaphone size={16} /> },
   ],
   DOD: [
-    { to: '/dod/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={16} /> },
-    { to: '/dod/discipline', label: 'Discipline', icon: <ClipboardList size={16} /> },
-    { to: '/dod/students', label: 'Students', icon: <GraduationCap size={16} /> },
-    { to: '/dod/staff-attendance', label: 'My Attendance', icon: <UserCheck size={16} /> },
-    { to: '/dod/announcements', label: 'Announcements', icon: <Megaphone size={16} /> },
+    { to: '/dod/dashboard', labelKey: 'nav.dashboard', icon: <LayoutDashboard size={16} /> },
+    { to: '/dod/discipline', labelKey: 'nav.discipline', icon: <ClipboardList size={16} /> },
+    { to: '/dod/students', labelKey: 'nav.students', icon: <GraduationCap size={16} /> },
+    { to: '/dod/staff-attendance', labelKey: 'nav.myAttendance', icon: <UserCheck size={16} /> },
+    { to: '/dod/announcements', labelKey: 'nav.announcements', icon: <Megaphone size={16} /> },
   ],
   TEACHER: [
-    { to: '/teacher/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={16} /> },
-    { to: '/teacher/courses', label: 'My Courses', icon: <BookOpen size={16} /> },
-    { to: '/teacher/attendance', label: 'Attendance', icon: <CalendarCheck size={16} /> },
-    { to: '/teacher/timetable', label: 'My Timetable', icon: <CalendarDays size={16} /> },
-    { to: '/teacher/announcements', label: 'Announcements', icon: <Megaphone size={16} /> },
+    { to: '/teacher/dashboard', labelKey: 'nav.dashboard', icon: <LayoutDashboard size={16} /> },
+    { to: '/teacher/courses', labelKey: 'nav.myCourses', icon: <BookOpen size={16} /> },
+    { to: '/teacher/attendance', labelKey: 'nav.attendance', icon: <CalendarCheck size={16} /> },
+    { to: '/teacher/timetable', labelKey: 'nav.myTimetable', icon: <CalendarDays size={16} /> },
+    { to: '/teacher/announcements', labelKey: 'nav.announcements', icon: <Megaphone size={16} /> },
   ],
   STUDENT: [
-    { to: '/student/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={16} /> },
-    { to: '/student/courses', label: 'My Courses', icon: <BookOpen size={16} /> },
-    { to: '/student/results', label: 'Results', icon: <FileText size={16} /> },
-    { to: '/student/attendance', label: 'Attendance', icon: <CalendarCheck size={16} /> },
-    { to: '/student/timetable', label: 'Timetable', icon: <CalendarDays size={16} /> },
-    { to: '/student/announcements', label: 'Announcements', icon: <Megaphone size={16} /> },
+    { to: '/student/dashboard', labelKey: 'nav.dashboard', icon: <LayoutDashboard size={16} /> },
+    { to: '/student/courses', labelKey: 'nav.myCourses', icon: <BookOpen size={16} /> },
+    { to: '/student/results', labelKey: 'nav.results', icon: <FileText size={16} /> },
+    { to: '/student/attendance', labelKey: 'nav.attendance', icon: <CalendarCheck size={16} /> },
+    { to: '/student/timetable', labelKey: 'nav.timetable', icon: <CalendarDays size={16} /> },
+    { to: '/student/announcements', labelKey: 'nav.announcements', icon: <Megaphone size={16} /> },
   ],
   PARENT: [
-    { to: '/parent/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={16} /> },
-    { to: '/parent/children', label: 'My Children', icon: <GraduationCap size={16} /> },
-    { to: '/parent/school-contacts', label: 'School Contact', icon: <Phone size={16} /> },
-    { to: '/parent/announcements', label: 'Announcements', icon: <Megaphone size={16} /> },
+    { to: '/parent/dashboard', labelKey: 'nav.dashboard', icon: <LayoutDashboard size={16} /> },
+    { to: '/parent/children', labelKey: 'nav.myChildren', icon: <GraduationCap size={16} /> },
+    { to: '/parent/school-contacts', labelKey: 'nav.schoolContact', icon: <Phone size={16} /> },
+    { to: '/parent/announcements', labelKey: 'nav.announcements', icon: <Megaphone size={16} /> },
   ],
   BURSAR: [
-    { to: '/bursar/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={16} /> },
-    { to: '/bursar/transactions', label: 'Transactions', icon: <BookMarked size={16} /> },
-    { to: '/bursar/payments', label: 'Payments', icon: <Wallet size={16} /> },
-    { to: '/bursar/staff-attendance', label: 'My Attendance', icon: <UserCheck size={16} /> },
-    { to: '/bursar/announcements', label: 'Announcements', icon: <Megaphone size={16} /> },
+    { to: '/bursar/dashboard', labelKey: 'nav.dashboard', icon: <LayoutDashboard size={16} /> },
+    { to: '/bursar/transactions', labelKey: 'nav.transactions', icon: <BookMarked size={16} /> },
+    { to: '/bursar/payments', labelKey: 'nav.payments', icon: <Wallet size={16} /> },
+    { to: '/bursar/staff-attendance', labelKey: 'nav.myAttendance', icon: <UserCheck size={16} /> },
+    { to: '/bursar/announcements', labelKey: 'nav.announcements', icon: <Megaphone size={16} /> },
   ],
 };
 
 const sectionLabels: Record<string, string> = {
-  ADMIN: 'Administration',
-  TEACHER: 'Teaching',
-  STUDENT: 'Learning',
-  PARENT: 'Parent',
-  DOS: 'Dean of Studies',
-  DOD: 'Dean of Discipline',
-  BURSAR: 'Finance',
+  ADMIN: 'section.administration',
+  TEACHER: 'section.teaching',
+  STUDENT: 'section.learning',
+  PARENT: 'section.parent',
+  DOS: 'section.deanOfStudies',
+  DOD: 'section.deanOfDiscipline',
+  BURSAR: 'section.finance',
 };
 
 export function TopNav() {
   const { user, logout } = useAuth();
+  const { bwMode, toggleBwMode } = useTheme();
+  const { language, setLanguage, t } = useLanguage();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   if (!user) return null;
 
@@ -93,9 +100,13 @@ export function TopNav() {
     return false;
   };
 
+  const toggleLanguage = () => {
+    setLanguage(language === 'en' ? 'fr' : 'en');
+  };
+
   return (
     <header className="sticky top-0 z-50 bg-blue-950 text-white shadow-md">
-      <div className="flex items-center justify-between gap-4 px-4 sm:px-6 h-16">
+      <div className="flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 h-14 sm:h-16">
         <div className="flex items-center gap-2 shrink-0">
           <div className="w-8 h-8 bg-sky-600 rounded-lg flex items-center justify-center">
             <BookOpen size={18} className="text-white" />
@@ -109,7 +120,7 @@ export function TopNav() {
               key={link.to}
               to={link.to}
               end
-              title={link.label}
+              title={t(link.labelKey as any)}
               className={({ isActive: active }) =>
                 `flex items-center gap-2 px-3 py-2 rounded-lg text-sm whitespace-nowrap transition-colors ${
                   active || isActive(link.to)
@@ -119,24 +130,41 @@ export function TopNav() {
               }
             >
               {link.icon}
-              <span>{link.label}</span>
+              <span>{t(link.labelKey as any)}</span>
             </NavLink>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <button
+            onClick={toggleLanguage}
+            title={language === 'en' ? 'Switch to French' : "Passer a l'anglais"}
+            className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-blue-400 hover:text-white hover:bg-blue-900 transition-colors"
+          >
+            <Globe size={16} />
+            <span className="text-xs ml-0.5 font-medium hidden sm:inline">{language.toUpperCase()}</span>
+          </button>
+
+          <button
+            onClick={toggleBwMode}
+            title={bwMode ? t('settings.colorMode') : t('settings.blackWhite')}
+            className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-blue-400 hover:text-white hover:bg-blue-900 transition-colors"
+          >
+            {bwMode ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+
           <div className="hidden md:flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-sky-500 flex items-center justify-center text-sm font-medium shrink-0">
               {user.firstName[0]}{user.lastName[0]}
             </div>
             <div className="text-sm leading-tight">
               <p className="font-medium">{user.firstName} {user.lastName}</p>
-              <p className="text-blue-400 text-xs">{sectionLabels[user.role] || user.role}</p>
+              <p className="text-blue-400 text-xs">{t(sectionLabels[user.role] as any)}</p>
             </div>
           </div>
           <button
             onClick={logout}
-            title="Logout"
+            title={t('auth.logout')}
             className="hidden md:flex items-center justify-center w-9 h-9 rounded-lg text-blue-400 hover:text-white hover:bg-blue-900 transition-colors"
           >
             <LogOut size={18} />
@@ -144,33 +172,51 @@ export function TopNav() {
 
           <button
             onClick={() => setMenuOpen((o) => !o)}
-            className="lg:hidden flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-900 text-sm font-medium hover:bg-blue-800 transition-colors"
+            className="lg:hidden flex items-center gap-1.5 px-2 sm:px-3 py-2 rounded-lg bg-blue-900 text-xs sm:text-sm font-medium hover:bg-blue-800 transition-colors"
           >
-            Menu <ChevronDown size={16} className={`transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
+            {t('nav.menu')} <ChevronDown size={16} className={`transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
           </button>
         </div>
       </div>
 
       {menuOpen && (
         <>
-          <div className="fixed inset-0 top-16 z-40 lg:hidden" onClick={() => setMenuOpen(false)} />
-          <nav className="lg:hidden absolute left-0 right-0 top-16 z-50 bg-blue-950 border-t border-blue-900 shadow-xl max-h-[calc(100vh-4rem)] overflow-y-auto">
+          <div className="fixed inset-0 top-14 sm:top-16 z-40 lg:hidden" onClick={() => setMenuOpen(false)} />
+          <nav className="lg:hidden absolute left-0 right-0 top-14 sm:top-16 z-50 bg-blue-950 border-t border-blue-900 shadow-xl max-h-[calc(100vh-3.5rem)] sm:max-h-[calc(100vh-4rem)] overflow-y-auto">
             <div className="md:hidden flex items-center gap-2 p-4 border-b border-blue-900">
               <div className="w-9 h-9 rounded-full bg-sky-500 flex items-center justify-center text-sm font-medium shrink-0">
                 {user.firstName[0]}{user.lastName[0]}
               </div>
               <div className="text-sm leading-tight flex-1 min-w-0">
                 <p className="font-medium truncate">{user.firstName} {user.lastName}</p>
-                <p className="text-blue-400 text-xs">{sectionLabels[user.role] || user.role}</p>
+                <p className="text-blue-400 text-xs">{t(sectionLabels[user.role] as any)}</p>
               </div>
               <button
                 onClick={logout}
-                title="Logout"
+                title={t('auth.logout')}
                 className="flex items-center justify-center w-9 h-9 rounded-lg text-blue-400 hover:text-white hover:bg-blue-900 transition-colors"
               >
                 <LogOut size={18} />
               </button>
             </div>
+
+            <div className="flex items-center gap-2 p-3 border-b border-blue-900">
+              <button
+                onClick={toggleLanguage}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-blue-900 hover:text-white transition-colors flex-1"
+              >
+                <Globe size={16} />
+                {language === 'en' ? 'Francais' : 'English'}
+              </button>
+              <button
+                onClick={toggleBwMode}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-blue-900 hover:text-white transition-colors flex-1"
+              >
+                {bwMode ? <Sun size={16} /> : <Moon size={16} />}
+                {bwMode ? t('settings.colorMode') : t('settings.blackWhite')}
+              </button>
+            </div>
+
             <div className="p-3 space-y-0.5">
               {links.map((link) => (
                 <NavLink
@@ -187,7 +233,7 @@ export function TopNav() {
                   }
                 >
                   {link.icon}
-                  <span>{link.label}</span>
+                  <span>{t(link.labelKey as any)}</span>
                 </NavLink>
               ))}
             </div>
