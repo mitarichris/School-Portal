@@ -66,6 +66,9 @@ export const getStudents = async (_req: Request, res: Response) => {
 export const getStudent = async (req: AuthRequest, res: Response) => {
   try {
     let id = String(req.params.id);
+    if (id === 'undefined' || id === 'null' || id === 'NaN') {
+      return res.status(400).json({ message: 'Invalid student ID' });
+    }
     if (req.user?.role === 'STUDENT') {
       const student = await Student.findOne({ userId: req.user.id });
       if (!student) return res.status(403).json({ message: 'Not authorized' });
@@ -269,6 +272,9 @@ const canViewStudentResults = async (req: AuthRequest, student: any): Promise<bo
 export const getStudentResults = async (req: AuthRequest, res: Response) => {
   try {
     const id = String(req.params.id);
+    if (id === 'undefined' || id === 'null' || id === 'NaN') {
+      return res.status(400).json({ message: 'Invalid student ID' });
+    }
     const student = await Student.findById(id);
     if (!student) return res.status(404).json({ message: 'Student not found' });
     if (!(await canViewStudentResults(req, student))) {

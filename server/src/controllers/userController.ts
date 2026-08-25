@@ -103,10 +103,10 @@ export const getUsers = async (_req: Request, res: Response) => {
         if (parent) return { ...obj, parent };
       } else if (u.role === 'STUDENT') {
         const student = studentByUserId.get(String(u._id));
-        if (student) return { ...obj, student };
+        if (student) return { ...obj, student: { ...student, id: String(student._id) } };
       } else if (u.role === 'TEACHER') {
         const teacher = teacherByUserId.get(String(u._id));
-        if (teacher) return { ...obj, teacher };
+        if (teacher) return { ...obj, teacher: { ...teacher, id: String(teacher._id) } };
       }
       return obj;
     });

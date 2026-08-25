@@ -143,7 +143,8 @@ export default function Students() {
     setEditingMarkId(null);
     setMarkSuggestion(null);
     try {
-      const res = await api.get(`/students/${student.id}`);
+      const studentId = student.id || (student as any)._id as string;
+      const res = await api.get(`/students/${studentId}`);
       const st = res.data.student || {};
       setDetail({
         results: st.results || [],

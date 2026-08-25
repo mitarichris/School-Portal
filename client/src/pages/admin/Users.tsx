@@ -593,7 +593,7 @@ export default function Users() {
     setDetailError('');
     setDetailLoading(true);
     setDetail(null);
-    const studentId = student.id;
+    const studentId = student.id || (student as any)._id as string;
     try {
       const res = await api.get(`/students/${studentId}`);
       const st = res.data.student || {};
@@ -604,8 +604,9 @@ export default function Users() {
         disciplineRemaining: st.disciplineRemaining,
         attendance: st.attendance || [],
       });
-    } catch {
-      setDetailError('Failed to load student details');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to load student details';
+      setDetailError(msg);
     } finally {
       setDetailLoading(false);
     }
