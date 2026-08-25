@@ -3,7 +3,6 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
-import type { Language } from '../../context/LanguageContext';
 import {
   LayoutDashboard, Users, BookOpen, GraduationCap, ClipboardList,
   CalendarCheck, CalendarDays, FileText, Megaphone,
@@ -88,7 +87,6 @@ export function TopNav() {
   const { language, setLanguage, t } = useLanguage();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
 
   if (!user) return null;
 

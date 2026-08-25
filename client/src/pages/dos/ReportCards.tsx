@@ -178,7 +178,6 @@ export default function ReportCards() {
                     {TERMS.map((term) => {
                       const mark = c.marks.find((m) => m.term === term);
                       const total = mark ? (mark.totalScore && mark.totalScore > 0 ? mark.totalScore : 100) : 0;
-                      const pct = mark && total > 0 ? Math.round((mark.score / total) * 100) : 0;
                       return (
                         <Fragment key={term}>
                           <td className="p-2 text-sm text-center border-l border-slate-100">
