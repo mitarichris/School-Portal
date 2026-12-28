@@ -59,11 +59,13 @@ export const login = async (req: Request, res: Response) => {
     const escaped = typeof email === 'string' ? email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : email;
     const user = await User.findOne({ email: { $regex: `^${escaped}$`, $options: 'i' } });
     if (!user) {
+      console.warn('Login failed: no user for email', email);
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
+      console.warn('Login failed: wrong password for email', email);
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 

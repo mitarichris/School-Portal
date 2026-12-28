@@ -41,7 +41,7 @@ export default function Login() {
       } else if (e.response.status === 401 || e.response.status === 400) {
         setError('Invalid email or password.');
       } else {
-        setError('Login failed. Please try again.');
+        setError(`Login failed (status ${e.response.status}). Please try again.`);
       }
       setSubmitting(false);
     }
