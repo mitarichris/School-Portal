@@ -14,6 +14,7 @@ mongoose.plugin((schema) => {
 });
 
 import authRoutes from './routes/auth';
+import agentRoutes from './routes/agent';
 import userRoutes from './routes/users';
 import studentRoutes from './routes/students';
 import teacherRoutes from './routes/teachers';
@@ -32,6 +33,7 @@ import announcementRoutes from './routes/announcements';
 import timetableRoutes from './routes/timetables';
 import teacherAttendanceRoutes from './routes/teacherAttendance';
 import staffAttendanceRoutes from './routes/staffAttendance';
+import attendanceScanRoutes from './routes/attendanceScan';
 import transactionRoutes from './routes/transactions';
 import budgetRoutes from './routes/budgets';
 import staffPaymentRoutes from './routes/staffPayments';
@@ -50,6 +52,7 @@ schoolhubApp.get('/health', (_req, res) => {
 });
 
 schoolhubApp.use('/auth', authRoutes);
+schoolhubApp.use('/agent', agentRoutes);
 schoolhubApp.use('/users', userRoutes);
 schoolhubApp.use('/students', studentRoutes);
 schoolhubApp.use('/teachers', teacherRoutes);
@@ -68,6 +71,7 @@ schoolhubApp.use('/announcements', announcementRoutes);
 schoolhubApp.use('/timetables', timetableRoutes);
 schoolhubApp.use('/teacher-attendance', teacherAttendanceRoutes);
 schoolhubApp.use('/staff-attendance', staffAttendanceRoutes);
+schoolhubApp.use('/attendance-scan', attendanceScanRoutes);
 schoolhubApp.use('/transactions', transactionRoutes);
 schoolhubApp.use('/budgets', budgetRoutes);
 schoolhubApp.use('/staff-payments', staffPaymentRoutes);

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../../api/client';
-import { CalendarCheck, CheckCircle2, XCircle, CalendarDays } from 'lucide-react';
+import { CalendarCheck, CheckCircle2, XCircle, CalendarDays, QrCode } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -52,8 +53,6 @@ export default function StaffSelfAttendance() {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [selectedDate, setSelectedDate] = useState(todayStr());
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   const weekDays = useMemo(() => getWeekDays(), []);
@@ -80,24 +79,6 @@ export default function StaffSelfAttendance() {
     })();
     return () => { cancelled = true; };
   }, [loadData]);
-
-  const markAttendance = async () => {
-    setSaving(true);
-    setError('');
-    setMessage('');
-    try {
-      const res = await api.post('/staff-attendance/self', { date: todayStr() });
-      setMessage(res.data.message || 'Attendance marked successfully');
-      const data = await loadData();
-      setTodayInfo(data.today);
-      setRecords(data.records);
-    } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } } };
-      setError(e?.response?.data?.message || 'Failed to mark attendance');
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const dateMatches = (recordDate: string | undefined, selected: string) => {
     if (!recordDate) return false;
@@ -198,33 +179,36 @@ export default function StaffSelfAttendance() {
           )}
 
           {todayInfo?.canMark && !todayInfo?.record && (
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2 p-4 bg-sky-50 rounded-lg text-sky-700 text-sm">
                 <CalendarCheck size={18} className="text-sky-500" />
-                You haven't marked your attendance yet.
+                Scan the school QR code at the entrance to clock in.
               </div>
-              <button
-                onClick={markAttendance}
-                disabled={saving}
-                className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors disabled:opacity-50"
+              <Link
+                to="/attendance/scan"
+                className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
               >
-                <CheckCircle2 size={18} />
-                {saving ? 'Marking...' : 'Mark Present'}
-              </button>
+                <QrCode size={18} />
+                Scan Attendance QR
+              </Link>
             </div>
           )}
 
           {todayInfo?.record && (
-            <div className="flex items-center gap-2 p-4 bg-green-50 rounded-lg text-green-700 text-sm">
-              <CheckCircle2 size={18} className="text-green-500" />
-              You are marked as <strong className="ml-1">{STATUSES[todayInfo.record.status]?.label || todayInfo.record.status}</strong> today.
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-green-50 rounded-lg text-green-700 text-sm">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 size={18} className="text-green-500" />
+                You are marked as <strong>{STATUSES[todayInfo.record.status]?.label || todayInfo.record.status}</strong> today.
+              </div>
+              <Link to="/attendance/scan" className="inline-flex items-center gap-1.5 font-medium underline">
+                <QrCode size={16} /> View / continue scans
+              </Link>
             </div>
           )}
         </div>
       )}
 
       {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
-      {message && <div className="p-3 bg-green-50 text-green-700 rounded-lg text-sm">{message}</div>}
 
       <div className="bg-white rounded-xl shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200">

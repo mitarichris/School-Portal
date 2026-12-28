@@ -27,18 +27,41 @@ const courseName = (c: Course | undefined | string): string => {
   return typeof c === 'string' ? c : '-';
 };
 
+interface ClockRecord {
+  id: string;
+  status: string;
+  remarks?: string;
+  workStatus?: string;
+  clockInAt?: string;
+  breakInAt?: string;
+  breakOutAt?: string;
+  clockOutAt?: string;
+}
+
 interface TeacherEntry {
   teacherId: string;
   teacher: TeacherType;
   sessions: Array<{ course: Course; startTime: string; endTime: string }>;
-  record: { id: string; status: string; remarks?: string } | null;
+  record: ClockRecord | null;
 }
 
 interface StaffEntry {
   userId: string;
   user: { id: string; firstName: string; lastName: string; email: string; role: string };
-  record: { id: string; status: string; remarks?: string } | null;
+  record: ClockRecord | null;
 }
+
+const timeStr = (v?: string) => v ? new Date(v).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-';
+
+const ClockTimes = ({ record }: { record: ClockRecord | null }) => {
+  if (!record?.clockInAt) return <span className="text-sm text-slate-600">{record?.remarks || '-'}</span>;
+  return (
+    <div className="text-xs text-slate-600 space-y-0.5">
+      <p>In: <strong>{timeStr(record.clockInAt)}</strong> · Break: {timeStr(record.breakInAt)} - {timeStr(record.breakOutAt)} · Out: <strong>{timeStr(record.clockOutAt)}</strong></p>
+      {record.workStatus && <p className="text-slate-400">{record.workStatus.replace('_', ' ')}</p>}
+    </div>
+  );
+};
 
 export default function AdminStaffAttendance() {
   const [date, setDate] = useState(todayStr());
@@ -158,7 +181,7 @@ export default function AdminStaffAttendance() {
                   <td className="p-4">
                     {e.record ? <StatusBadge status={e.record.status} /> : <span className="text-xs text-slate-400">Not marked</span>}
                   </td>
-                  <td className="p-4 text-sm text-slate-600">{e.record?.remarks || '-'}</td>
+                  <td className="p-4"><ClockTimes record={e.record} /></td>
                 </tr>
               ))}
               {!loading && teachers.length === 0 && (
@@ -194,7 +217,7 @@ export default function AdminStaffAttendance() {
                   <td className="p-4">
                     {e.record ? <StatusBadge status={e.record.status} /> : <span className="text-xs text-slate-400">Not marked</span>}
                   </td>
-                  <td className="p-4 text-sm text-slate-600">{e.record?.remarks || '-'}</td>
+                  <td className="p-4"><ClockTimes record={e.record} /></td>
                 </tr>
               ))}
               {!loading && staff.length === 0 && !staffMessage && (

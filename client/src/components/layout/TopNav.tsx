@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
-import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import {
   LayoutDashboard, Users, BookOpen, GraduationCap, ClipboardList,
   CalendarCheck, CalendarDays, FileText, Megaphone,
   Building2, BookMarked, UserCheck, LogOut, ChevronDown, BarChart3, Wallet, Phone,
-  Sun, Moon, Globe,
+  Globe, QrCode,
 } from 'lucide-react';
 
 interface LinkItem {
@@ -23,6 +22,7 @@ const roleLinks: Record<string, LinkItem[]> = {
     { to: '/admin/users', labelKey: 'nav.users', icon: <Users size={16} /> },
     { to: '/admin/timetable', labelKey: 'nav.timetable', icon: <CalendarCheck size={16} /> },
     { to: '/admin/staff-attendance', labelKey: 'nav.staffAttendance', icon: <UserCheck size={16} /> },
+    { to: '/admin/attendance-qr', labelKey: 'nav.attendanceQr', icon: <QrCode size={16} /> },
     { to: '/admin/announcements', labelKey: 'nav.announcements', icon: <Megaphone size={16} /> },
   ],
   DOS: [
@@ -83,7 +83,6 @@ const sectionLabels: Record<string, string> = {
 
 export function TopNav() {
   const { user, logout } = useAuth();
-  const { bwMode, toggleBwMode } = useTheme();
   const { language, setLanguage, t } = useLanguage();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -143,14 +142,6 @@ export function TopNav() {
             <span className="text-xs ml-0.5 font-medium hidden sm:inline">{language.toUpperCase()}</span>
           </button>
 
-          <button
-            onClick={toggleBwMode}
-            title={bwMode ? t('settings.colorMode') : t('settings.blackWhite')}
-            className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-blue-400 hover:text-white hover:bg-blue-900 transition-colors"
-          >
-            {bwMode ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-
           <div className="hidden md:flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-sky-500 flex items-center justify-center text-sm font-medium shrink-0">
               {user.firstName[0]}{user.lastName[0]}
@@ -205,13 +196,6 @@ export function TopNav() {
               >
                 <Globe size={16} />
                 {language === 'en' ? 'Francais' : 'English'}
-              </button>
-              <button
-                onClick={toggleBwMode}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-blue-900 hover:text-white transition-colors flex-1"
-              >
-                {bwMode ? <Sun size={16} /> : <Moon size={16} />}
-                {bwMode ? t('settings.colorMode') : t('settings.blackWhite')}
               </button>
             </div>
 

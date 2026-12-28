@@ -4,8 +4,6 @@ import { useAuth } from '../../context/useAuth';
 import { useLanguage } from '../../context/LanguageContext';
 import { GraduationCap, Mail, Lock, CheckCircle2, ShieldCheck, Globe } from 'lucide-react';
 import PasswordInput from '../../components/common/PasswordInput';
-import { useTheme } from '../../context/ThemeContext';
-import { Sun, Moon } from 'lucide-react';
 
 const features = [
   { titleKey: 'nav.courses' as const, subtitleKey: 'nav.reportCards' as const },
@@ -21,7 +19,6 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
   const { login } = useAuth();
   const { language, setLanguage, t } = useLanguage();
-  const { bwMode, toggleBwMode } = useTheme();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -33,8 +30,19 @@ export default function Login() {
       const user = await login(email.trim(), password);
       navigate(`/${user.role.toLowerCase()}/dashboard`);
     } catch (err: unknown) {
-      const error = err as { response?: { data?: { message?: string } } };
-      setError(error?.response?.data?.message || 'Login failed. Check your email and password.');
+      const e = err as { response?: { status?: number; data?: unknown } };
+      const data = e?.response?.data;
+      const serverMessage =
+        typeof data === 'object' && data !== null ? (data as { message?: unknown }).message : undefined;
+      if (typeof serverMessage === 'string' && serverMessage.trim()) {
+        setError(serverMessage);
+      } else if (!e?.response) {
+        setError('Cannot reach the server. Make sure the API is running, then try again.');
+      } else if (e.response.status === 401 || e.response.status === 400) {
+        setError('Invalid email or password.');
+      } else {
+        setError('Login failed. Please try again.');
+      }
       setSubmitting(false);
     }
   };
@@ -52,12 +60,6 @@ export default function Login() {
         >
           <Globe size={16} />
           {language === 'en' ? 'Francais' : 'English'}
-        </button>
-        <button
-          onClick={toggleBwMode}
-          className="flex items-center justify-center w-9 h-9 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
-        >
-          {bwMode ? <Sun size={16} /> : <Moon size={16} />}
         </button>
       </div>
 

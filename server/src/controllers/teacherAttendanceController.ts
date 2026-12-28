@@ -94,6 +94,11 @@ export const getExpectedTeachers = async (req: Request, res: Response) => {
           ? {
               id: statusByTeacher.get(e.teacherId)!._id.toString(),
               status: statusByTeacher.get(e.teacherId)!.status,
+              workStatus: statusByTeacher.get(e.teacherId)!.workStatus,
+              clockInAt: statusByTeacher.get(e.teacherId)!.clockInAt,
+              breakInAt: statusByTeacher.get(e.teacherId)!.breakInAt,
+              breakOutAt: statusByTeacher.get(e.teacherId)!.breakOutAt,
+              clockOutAt: statusByTeacher.get(e.teacherId)!.clockOutAt,
               term: statusByTeacher.get(e.teacherId)!.term,
               remarks: statusByTeacher.get(e.teacherId)!.remarks,
             }
@@ -135,7 +140,17 @@ export const getMyTeacherAttendance = async (req: AuthRequest, res: Response) =>
           course: s.courseId,
         })),
         record: todayRecord
-          ? { id: todayRecord._id.toString(), status: todayRecord.status, term: todayRecord.term, remarks: todayRecord.remarks }
+          ? {
+              id: todayRecord._id.toString(),
+              status: todayRecord.status,
+              workStatus: todayRecord.workStatus,
+              clockInAt: todayRecord.clockInAt,
+              breakInAt: todayRecord.breakInAt,
+              breakOutAt: todayRecord.breakOutAt,
+              clockOutAt: todayRecord.clockOutAt,
+              term: todayRecord.term,
+              remarks: todayRecord.remarks,
+            }
           : null,
       },
     });
@@ -144,51 +159,8 @@ export const getMyTeacherAttendance = async (req: AuthRequest, res: Response) =>
   }
 };
 
-export const markMyAttendance = async (req: AuthRequest, res: Response) => {
-  try {
-    const teacher = await Teacher.findOne({ userId: req.user!.id });
-    if (!teacher) return res.status(403).json({ message: 'Teacher profile not found' });
-
-    const date = toDate(String(req.body.date || ''));
-    if (!date) return res.status(400).json({ message: 'A valid date is required' });
-
-    if (await isDayOff(date)) {
-      return res.status(400).json({ message: 'Cannot mark attendance on a day off' });
-    }
-
-    const today = new Date();
-    if (date.toDateString() !== today.toDateString()) {
-      return res.status(400).json({ message: 'You can only mark attendance for today' });
-    }
-
-    const day = WEEKDAYS[date.getDay()];
-    const sessions = await Timetable.find({ day, teacherId: teacher._id });
-    if (sessions.length === 0) {
-      return res.status(400).json({ message: 'You have no scheduled sessions on this day' });
-    }
-
-    const dayStart = new Date(date);
-    dayStart.setHours(0, 0, 0, 0);
-    const dayEnd = new Date(date);
-    dayEnd.setHours(23, 59, 59, 999);
-
-    const record = await TeacherAttendance.findOneAndUpdate(
-      { teacherId: teacher._id, date: { $gte: dayStart, $lte: dayEnd } },
-      {
-        teacherId: teacher._id,
-        date: dayStart,
-        status: 'PRESENT',
-        term: normalizeTerm(req.body.term) || 'Term 1',
-        remarks: req.body.remarks || 'Self-marked by teacher',
-        recordedById: req.user?.id,
-      },
-      { upsert: true, new: true }
-    );
-
-    res.status(201).json({ record, message: 'Attendance marked. Admin and DOS can now see it.' });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error' });
-  }
+export const markMyAttendance = async (_req: AuthRequest, res: Response) => {
+  return res.status(403).json({ message: 'Self-marking is disabled. Scan the school attendance QR code to clock in.' });
 };
 
 export const markTeacherAttendance = async (req: AuthRequest, res: Response) => {

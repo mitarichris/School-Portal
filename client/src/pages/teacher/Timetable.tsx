@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import api from '../../api/client';
 import PageHeader from '../../components/common/PageHeader';
-import { CalendarDays, CalendarCheck, CheckCircle2, XCircle } from 'lucide-react';
+import { CalendarDays, CalendarCheck, CheckCircle2, XCircle, QrCode } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { TimetableEntry } from '../../types';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -28,7 +29,6 @@ export default function TeacherTimetable() {
   const [error, setError] = useState('');
   const [today, setToday] = useState<MyAttendanceToday>({ expected: false, sessions: [], record: null });
   const [attLoading, setAttLoading] = useState(true);
-  const [marking, setMarking] = useState(false);
   const [attError, setAttError] = useState('');
   const [attMessage, setAttMessage] = useState('');
   const [selectedDay, setSelectedDay] = useState(() => {
@@ -62,24 +62,6 @@ export default function TeacherTimetable() {
     })();
     return () => { cancelled = true; };
   }, []);
-
-  const markToday = async () => {
-    setMarking(true);
-    setAttError('');
-    setAttMessage('');
-    try {
-      const d = new Date();
-      const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      await api.post('/teacher-attendance/self', { date: dateStr });
-      setAttMessage('Attendance marked. Admin and DOS can now see it.');
-      await loadAttendance();
-    } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } } };
-      setAttError(e?.response?.data?.message || 'Failed to mark attendance');
-    } finally {
-      setMarking(false);
-    }
-  };
 
   const dayEntries = useMemo(() => entries.filter((e) => e.day === selectedDay), [entries, selectedDay]);
 
@@ -124,20 +106,14 @@ export default function TeacherTimetable() {
             )}
           </div>
         </div>
-        {!attLoading && today.expected && !today.record && (
-          <button
-            onClick={markToday}
-            disabled={marking}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-600 text-white text-sm font-medium hover:bg-sky-700 disabled:opacity-50"
+        {!attLoading && (
+          <Link
+            to="/attendance/scan"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-600 text-white text-sm font-medium hover:bg-sky-700"
           >
-            <CheckCircle2 size={16} />
-            {marking ? 'Marking...' : 'Mark Attended Today'}
-          </button>
-        )}
-        {!attLoading && today.expected && today.record && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-50 text-green-700 text-sm font-medium border border-green-200">
-            <CheckCircle2 size={16} /> Present
-          </span>
+            <QrCode size={16} />
+            {today.record ? 'View / Continue Scans' : 'Scan QR to Clock In'}
+          </Link>
         )}
         {!attLoading && !today.expected && (
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 text-slate-500 text-sm font-medium border border-slate-200">

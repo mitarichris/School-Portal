@@ -12,6 +12,8 @@ import AdminDepartments from './pages/admin/Departments'
 import AdminAnnouncements from './pages/admin/Announcements'
 import AdminTimetable from './pages/admin/Timetable'
 import AdminStaffAttendance from './pages/admin/StaffAttendance'
+import AdminAttendanceQr from './pages/admin/AttendanceQr'
+import AttendanceScan from './pages/attendance/Scan'
 
 import TeacherDashboard from './pages/teacher/Dashboard'
 import TeacherCourses from './pages/teacher/Courses'
@@ -59,6 +61,8 @@ const adminDepartmentsEl = <ProtectedRoute roles={['ADMIN']}><AdminDepartments /
 const adminAnnouncementsEl = <ProtectedRoute roles={['ADMIN']}><AdminAnnouncements /></ProtectedRoute>
 const adminTimetableEl = <ProtectedRoute roles={['ADMIN']}><AdminTimetable /></ProtectedRoute>
 const adminStaffAttendanceEl = <ProtectedRoute roles={['ADMIN']}><AdminStaffAttendance /></ProtectedRoute>
+const adminAttendanceQrEl = <ProtectedRoute roles={['ADMIN']}><AdminAttendanceQr /></ProtectedRoute>
+const attendanceScanEl = <ProtectedRoute roles={['DOS', 'DOD', 'BURSAR', 'TEACHER']}><AttendanceScan /></ProtectedRoute>
 
 const teacherDashboardEl = <ProtectedRoute roles={['TEACHER']}><TeacherDashboard /></ProtectedRoute>
 const teacherCoursesEl = <ProtectedRoute roles={['TEACHER']}><TeacherCourses /></ProtectedRoute>
@@ -119,6 +123,8 @@ function App() {
         <Route path="/admin/announcements" element={adminAnnouncementsEl} />
         <Route path="/admin/timetable" element={adminTimetableEl} />
         <Route path="/admin/staff-attendance" element={adminStaffAttendanceEl} />
+        <Route path="/admin/attendance-qr" element={adminAttendanceQrEl} />
+        <Route path="/attendance/scan" element={attendanceScanEl} />
 
         <Route path="/teacher/dashboard" element={teacherDashboardEl} />
         <Route path="/teacher/courses" element={teacherCoursesEl} />

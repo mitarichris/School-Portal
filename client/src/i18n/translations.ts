@@ -47,6 +47,7 @@ const translations = {
     'nav.timetableTeacher': 'Timetable & Teacher Attendance',
     'nav.myTimetable': 'My Timetable',
     'nav.staffAttendance': 'Staff Attendance',
+    'nav.attendanceQr': 'Attendance QR',
     'nav.myAttendance': 'My Attendance',
     'nav.announcements': 'Announcements',
     'nav.discipline': 'Discipline',
@@ -175,9 +176,15 @@ const translations = {
     'settings.language': 'Language',
     'settings.english': 'English',
     'settings.french': 'French',
-    'settings.theme': 'Theme',
-    'settings.blackWhite': 'Black & White',
-    'settings.colorMode': 'Color Mode',
+
+    // Igahub Agent
+    'agent.title': 'Igahub Agent',
+    'agent.subtitle': 'Your SchoolHub AI assistant',
+    'agent.greeting': "Hi! I'm Igahub Agent, your SchoolHub assistant. Ask me about your courses, grades, attendance, announcements, or anything else in the portal.",
+    'agent.placeholder': 'Ask me anything...',
+    'agent.send': 'Send',
+    'agent.thinking': 'Thinking...',
+    'agent.error': 'Something went wrong. Please try again.',
   },
   fr: {
     // Common
@@ -225,6 +232,7 @@ const translations = {
     'nav.timetableTeacher': 'Emploi du temps & Presence',
     'nav.myTimetable': 'Mon emploi du temps',
     'nav.staffAttendance': 'Presence du personnel',
+    'nav.attendanceQr': 'Code QR de presence',
     'nav.myAttendance': 'Ma presence',
     'nav.announcements': 'Annonces',
     'nav.discipline': 'Discipline',
@@ -353,9 +361,15 @@ const translations = {
     'settings.language': 'Langue',
     'settings.english': 'Anglais',
     'settings.french': 'Francais',
-    'settings.theme': 'Theme',
-    'settings.blackWhite': 'Noir & Blanc',
-    'settings.colorMode': 'Mode couleur',
+
+    // Igahub Agent
+    'agent.title': 'Igahub Agent',
+    'agent.subtitle': 'Votre assistant IA SchoolHub',
+    'agent.greeting': "Bonjour ! Je suis Igahub Agent, votre assistant SchoolHub. Interrogez-moi sur vos cours, notes, presences, annonces ou tout autre chose du portail.",
+    'agent.placeholder': 'Posez une question...',
+    'agent.send': 'Envoyer',
+    'agent.thinking': 'Réflexion en cours...',
+    'agent.error': "Une erreur est survenue. Veuillez réessayer.",
   },
 } as const;
 

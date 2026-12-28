@@ -84,7 +84,16 @@ export const getExpectedStaff = async (req: Request, res: Response) => {
         record: (() => {
           const r = recordByUser.get(s._id.toString());
           return r
-            ? { id: r._id.toString(), status: r.status, remarks: r.remarks }
+            ? {
+                id: r._id.toString(),
+                status: r.status,
+                workStatus: r.workStatus,
+                clockInAt: r.clockInAt,
+                breakInAt: r.breakInAt,
+                breakOutAt: r.breakOutAt,
+                clockOutAt: r.clockOutAt,
+                remarks: r.remarks,
+              }
             : null;
         })(),
       }))
@@ -114,7 +123,16 @@ export const getMyStaffAttendance = async (req: AuthRequest, res: Response) => {
       records,
       today: {
         record: todayRecord
-          ? { id: todayRecord._id.toString(), status: todayRecord.status, remarks: todayRecord.remarks }
+          ? {
+              id: todayRecord._id.toString(),
+              status: todayRecord.status,
+              workStatus: todayRecord.workStatus,
+              clockInAt: todayRecord.clockInAt,
+              breakInAt: todayRecord.breakInAt,
+              breakOutAt: todayRecord.breakOutAt,
+              clockOutAt: todayRecord.clockOutAt,
+              remarks: todayRecord.remarks,
+            }
           : null,
         isWeekend: isWknd,
         isDayOff: isDayOffDay,
@@ -126,50 +144,8 @@ export const getMyStaffAttendance = async (req: AuthRequest, res: Response) => {
   }
 };
 
-export const markStaffAttendance = async (req: AuthRequest, res: Response) => {
-  try {
-    const userId = req.user!.id;
-    const user = await User.findById(userId);
-    if (!user || !STAFF_ROLES.includes(user.role)) {
-      return res.status(403).json({ message: 'Only DOS, DOD, and School Bursar can mark staff attendance' });
-    }
-
-    const date = toDate(String(req.body.date || ''));
-    if (!date) return res.status(400).json({ message: 'A valid date is required' });
-
-    if (isWeekend(date)) {
-      return res.status(400).json({ message: 'Cannot mark attendance on weekends' });
-    }
-
-    if (await isDayOff(date)) {
-      return res.status(400).json({ message: 'Cannot mark attendance on a day off' });
-    }
-
-    const today = new Date();
-    if (date.toDateString() !== today.toDateString()) {
-      return res.status(400).json({ message: 'You can only mark attendance for today' });
-    }
-
-    const dayStart = new Date(date);
-    dayStart.setHours(0, 0, 0, 0);
-    const dayEnd = new Date(date);
-    dayEnd.setHours(23, 59, 59, 999);
-
-    const record = await StaffAttendance.findOneAndUpdate(
-      { userId, date: { $gte: dayStart, $lte: dayEnd } },
-      {
-        userId,
-        date: dayStart,
-        status: 'PRESENT',
-        remarks: req.body.remarks || 'Self-marked',
-      },
-      { upsert: true, new: true }
-    );
-
-    res.status(201).json({ record, message: 'Attendance marked successfully' });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error' });
-  }
+export const markStaffAttendance = async (_req: AuthRequest, res: Response) => {
+  return res.status(403).json({ message: 'Self-marking is disabled. Scan the school attendance QR code to clock in.' });
 };
 
 export const deleteStaffAttendance = async (req: AuthRequest, res: Response) => {
