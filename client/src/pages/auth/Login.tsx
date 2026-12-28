@@ -27,7 +27,7 @@ export default function Login() {
     setSubmitting(true);
     setError('');
     try {
-      const user = await login(email.trim(), password);
+      const user = await login(email.trim(), password.trim());
       navigate(`/${user.role.toLowerCase()}/dashboard`);
     } catch (err: unknown) {
       const e = err as { response?: { status?: number; data?: unknown } };
@@ -117,6 +117,7 @@ export default function Login() {
               <div className="relative">
                 <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input id="email" type="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(''); }} required autoFocus
+                  autoCapitalize="none" autoCorrect="off" spellCheck={false}
                   className="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none"
                   placeholder="you@school.com" />
               </div>
@@ -126,6 +127,7 @@ export default function Login() {
               <div className="relative">
                 <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 z-10" />
                 <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required
+                  autoCapitalize="none" autoCorrect="off" spellCheck={false}
                   id="password" placeholder="••••••••"
                   className="w-full pl-10 pr-10 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none" />
               </div>

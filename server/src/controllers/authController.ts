@@ -53,9 +53,11 @@ const getProfileForRole = async (user: any) => {
 
 export const login = async (req: Request, res: Response) => {
   try {
-    const { email, password } = req.body;
+    const email = typeof req.body.email === 'string' ? req.body.email.trim() : req.body.email;
+    const password = typeof req.body.password === 'string' ? req.body.password.trim() : req.body.password;
 
-    const user = await User.findOne({ email });
+    const escaped = typeof email === 'string' ? email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : email;
+    const user = await User.findOne({ email: { $regex: `^${escaped}$`, $options: 'i' } });
     if (!user) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }

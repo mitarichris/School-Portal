@@ -1,27 +1,22 @@
-import { useState } from 'react';
+import { useState, type InputHTMLAttributes } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
-interface PasswordInputProps {
+interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange'> {
   value: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  required?: boolean;
-  placeholder?: string;
-  className?: string;
-  id?: string;
 }
 
-export default function PasswordInput({ value, onChange, required, placeholder, className = '', id }: PasswordInputProps) {
+export default function PasswordInput({ value, onChange, className = '', id, ...rest }: PasswordInputProps) {
   const [show, setShow] = useState(false);
 
   return (
     <div className="relative">
       <input
+        {...rest}
         id={id}
         type={show ? 'text' : 'password'}
         value={value}
         onChange={onChange}
-        required={required}
-        placeholder={placeholder}
         className={`pr-10 ${className}`}
       />
       <button
