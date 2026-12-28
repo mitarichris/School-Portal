@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import api from '../../api/client';
 import PageHeader from '../../components/common/PageHeader';
-import { CalendarDays, CalendarCheck, CheckCircle2, XCircle, QrCode } from 'lucide-react';
+import { CalendarDays, CalendarCheck, XCircle, QrCode } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { TimetableEntry } from '../../types';
 
@@ -30,7 +30,6 @@ export default function TeacherTimetable() {
   const [today, setToday] = useState<MyAttendanceToday>({ expected: false, sessions: [], record: null });
   const [attLoading, setAttLoading] = useState(true);
   const [attError, setAttError] = useState('');
-  const [attMessage, setAttMessage] = useState('');
   const [selectedDay, setSelectedDay] = useState(() => {
     const idx = new Date().getDay();
     return idx >= 1 && idx <= 5 ? DAYS[idx - 1] : 'Monday';
@@ -79,7 +78,6 @@ export default function TeacherTimetable() {
 
       {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
       {attError && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{attError}</div>}
-      {attMessage && <div className="p-3 bg-green-50 text-green-700 rounded-lg text-sm">{attMessage}</div>}
 
       <div className="bg-white rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
