@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
+import jsQR from 'jsqr';
 import api from '../../api/client';
 import PageHeader from '../../components/common/PageHeader';
 import { useAuth } from '../../context/useAuth';
-import { QrCode, MapPin, Clock, CheckCircle2, RefreshCw, Camera } from 'lucide-react';
+import { QrCode, MapPin, Clock, CheckCircle2, RefreshCw, Camera, X } from 'lucide-react';
 
 interface ScanRecord {
   workStatus?: string;
@@ -32,6 +33,20 @@ const ACTION_LABEL: Record<string, string> = {
 
 const fmt = (v?: string) => (v ? new Date(v).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-');
 
+const extractToken = (raw: string): string => {
+  const value = raw.trim();
+  try {
+    const url = new URL(value);
+    const t = url.searchParams.get('token');
+    if (t) return t;
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
+  } catch {
+    return value;
+  }
+  return value;
+};
+
 export default function AttendanceScan() {
   const { user } = useAuth();
   const [params] = useSearchParams();
@@ -41,7 +56,12 @@ export default function AttendanceScan() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [cameraOpen, setCameraOpen] = useState(false);
   const autoRan = useRef(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   const loadStatus = useCallback(async () => {
     const res = await api.get('/attendance-scan/scan/me');
@@ -91,6 +111,80 @@ export default function AttendanceScan() {
       submitScan(code);
     }
   }, [params, loading, submitScan]);
+
+  const stopCamera = useCallback(() => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setCameraOpen(false);
+  }, []);
+
+  useEffect(() => () => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+  }, []);
+
+  useEffect(() => {
+    if (!cameraOpen) return;
+    let cancelled = false;
+
+    const start = async () => {
+      setError('');
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setCameraOpen(false);
+        setError('Camera access is not available. Use a secure (https) connection or enter the QR token manually.');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+        if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return; }
+        streamRef.current = stream;
+        const video = videoRef.current;
+        if (!video) return;
+        video.srcObject = stream;
+        await video.play();
+
+        const scanFrame = () => {
+          if (cancelled) return;
+          const canvas = canvasRef.current;
+          if (canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
+            const w = video.videoWidth;
+            const h = video.videoHeight;
+            if (w > 0 && h > 0) {
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              if (ctx) {
+                ctx.drawImage(video, 0, 0, w, h);
+                const image = ctx.getImageData(0, 0, w, h);
+                const found = jsQR(image.data, w, h, { inversionAttempts: 'dontInvert' });
+                if (found?.data) {
+                  const code = extractToken(found.data);
+                  setToken(code);
+                  stopCamera();
+                  submitScan(code);
+                  return;
+                }
+              }
+            }
+          }
+          rafRef.current = requestAnimationFrame(scanFrame);
+        };
+        rafRef.current = requestAnimationFrame(scanFrame);
+      } catch {
+        if (!cancelled) {
+          setCameraOpen(false);
+          setError('Camera permission was denied or no camera was found. Allow camera access or enter the QR token manually.');
+        }
+      }
+    };
+    start();
+    return () => { cancelled = true; };
+  }, [cameraOpen, stopCamera, submitScan]);
 
   const origin = window.location.origin;
   const homePath = user ? `/${user.role.toLowerCase()}/dashboard` : '/login';
@@ -149,24 +243,14 @@ export default function AttendanceScan() {
                 <MapPin size={14} className="mt-0.5 shrink-0 text-sky-600" />
                 Your device location must be enabled and you must be within the school area.
               </p>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">QR Token</label>
-                <input
-                  type="text"
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  placeholder="Token from scanned QR code"
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none"
-                />
-              </div>
               <div className="flex flex-wrap gap-2">
                 <button
-                  onClick={() => submitScan(token)}
+                  onClick={() => setCameraOpen(true)}
                   disabled={submitting || status?.nextAction === 'DONE' || status?.isWeekend || status?.isDayOff}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-sky-600 text-white text-sm font-medium hover:bg-sky-700 disabled:opacity-50"
                 >
                   <Camera size={16} />
-                  {submitting ? 'Verifying location...' : `Scan: ${ACTION_LABEL[status?.nextAction || 'CLOCK_IN']}`}
+                  {submitting ? 'Verifying...' : `Scan: ${ACTION_LABEL[status?.nextAction || 'CLOCK_IN']}`}
                 </button>
                 <button
                   onClick={() => loadStatus().catch(() => {})}
@@ -175,8 +259,27 @@ export default function AttendanceScan() {
                   <RefreshCw size={15} /> Refresh
                 </button>
               </div>
+              <details className="text-xs text-slate-500">
+                <summary className="cursor-pointer text-sky-700 font-medium">Enter QR token manually instead</summary>
+                <div className="mt-2 space-y-2">
+                  <input
+                    type="text"
+                    value={token}
+                    onChange={(e) => setToken(e.target.value)}
+                    placeholder="Token from scanned QR code"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none"
+                  />
+                  <button
+                    onClick={() => submitScan(token)}
+                    disabled={submitting || status?.nextAction === 'DONE' || status?.isWeekend || status?.isDayOff}
+                    className="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    Submit Token
+                  </button>
+                </div>
+              </details>
               <p className="text-xs text-slate-400">
-                Tip: scan the posted code with your phone camera; it opens this page with the token filled in automatically.
+                Tap the blue button above to open your camera and point it at the QR code on the school wall.
               </p>
             </div>
 
@@ -199,6 +302,22 @@ export default function AttendanceScan() {
               Back to dashboard
             </Link>
             <p className="text-[11px] text-slate-400 break-all">App URL: {origin}</p>
+          </div>
+        </div>
+      )}
+
+      {cameraOpen && (
+        <div className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4">
+          <div className="w-full max-w-md relative">
+            <button
+              onClick={stopCamera}
+              className="absolute -top-11 right-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 text-white text-sm hover:bg-white/25"
+            >
+              <X size={16} /> Close
+            </button>
+            <video ref={videoRef} playsInline muted className="w-full rounded-xl bg-black" />
+            <canvas ref={canvasRef} className="hidden" />
+            <p className="text-center text-white text-sm mt-4">Point your camera at the school attendance QR code</p>
           </div>
         </div>
       )}

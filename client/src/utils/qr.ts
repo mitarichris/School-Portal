@@ -145,10 +145,13 @@ const buildMatrix = (version: number, codewords: number[]) => {
 
   let bitIndex = 0;
   const totalBits = codewords.length * 8;
+  let strip = 0;
   for (let right = size - 1; right >= 1; right -= 2) {
     if (right === 6) right = 5;
+    const upward = strip % 2 === 0;
+    let row = upward ? size - 1 : 0;
+    strip++;
     for (let vert = 0; vert < size; vert++) {
-      const row = Math.floor(vert / 2) % 2 === 0 ? size - 1 - vert : vert;
       for (let j = 0; j < 2; j++) {
         const c = right - j;
         if (reserved[row][c]) continue;
@@ -156,20 +159,23 @@ const buildMatrix = (version: number, codewords: number[]) => {
         modules[row][c] = bit;
         bitIndex++;
       }
+      row += upward ? -1 : 1;
     }
   }
 
   const drawFormat = (m: boolean[][], mask: number) => {
     const bits = formatBits(mask);
     const put = (r: number, c: number, bit: boolean) => { m[r][c] = bit; };
-    for (let i = 0; i <= 5; i++) put(8, i, ((bits >> i) & 1) === 1);
-    put(8, 7, ((bits >> 6) & 1) === 1);
-    put(8, 8, ((bits >> 7) & 1) === 1);
-    put(7, 8, ((bits >> 8) & 1) === 1);
-    for (let i = 9; i < 15; i++) put(14 - i, 8, ((bits >> i) & 1) === 1);
-    for (let i = 0; i < 8; i++) put(size - 1 - i, 8, ((bits >> i) & 1) === 1);
-    for (let i = 8; i < 15; i++) put(8, size - 15 + i, ((bits >> i) & 1) === 1);
-    put(8, size - 8, true);
+    for (let i = 0; i < 15; i++) {
+      const mod = ((bits >> i) & 1) === 1;
+      if (i < 6) put(i, 8, mod);
+      else if (i < 8) put(i + 1, 8, mod);
+      else put(size - 15 + i, 8, mod);
+      if (i < 8) put(8, size - 1 - i, mod);
+      else if (i === 8) put(8, 7, mod);
+      else put(8, 14 - i, mod);
+    }
+    put(size - 8, 8, true);
   };
 
   const penalty = (m: boolean[][]) => {
