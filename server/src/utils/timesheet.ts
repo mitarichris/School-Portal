@@ -1,4 +1,4 @@
-﻿import DayOff from '../models/DayOff';
+﻿import { getPublicHolidays } from './holidays';
 
 export interface DayRecord {
   date: Date;
@@ -72,12 +72,7 @@ const workedMinutesFor = (r: DayRecord) => {
 
 export const buildTimesheet = async (month: string, records: DayRecord[]) => {
   const { start, end, year, monthIndex, daysInMonth } = monthBounds(month);
-  const holidays = await DayOff.find({ date: { $gte: start, $lte: end } });
-  const holidayMap = new Map<string, string | undefined>();
-  for (const h of holidays) {
-    const d = new Date(h.date);
-    holidayMap.set(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`, h.reason || undefined);
-  }
+  const holidayMap = await getPublicHolidays(start, end);
 
   const recordMap = new Map<string, DayRecord>();
   for (const r of records) {

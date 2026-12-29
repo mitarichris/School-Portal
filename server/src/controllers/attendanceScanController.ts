@@ -4,18 +4,13 @@ import StaffAttendance from '../models/StaffAttendance';
 import TeacherAttendance from '../models/TeacherAttendance';
 import Teacher from '../models/Teacher';
 import User from '../models/User';
-import DayOff from '../models/DayOff';
+
 import { AuthRequest } from '../middleware/auth';
 import { makeToken, dayBounds, parseDate, isWeekend, distanceMeters } from '../utils/attendanceQr';
+import { isPublicHoliday as isDayOff } from '../utils/holidays';
 
 const STAFF_ROLES = ['DOS', 'DOD', 'BURSAR'];
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
-
-const isDayOff = async (date: Date): Promise<boolean> => {
-  const { start, end } = dayBounds(date);
-  const dayOff = await DayOff.findOne({ date: { $gte: start, $lte: end } });
-  return !!dayOff;
-};
 
 const getOrCreateSetting = async () => {
   let s = await AttendanceQrSetting.findOne({ key: 'default' });

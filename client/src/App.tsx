@@ -16,6 +16,8 @@ import AdminAttendanceQr from './pages/admin/AttendanceQr'
 import AttendanceScan from './pages/attendance/Scan'
 import MyTimesheet from './pages/attendance/Timesheet'
 import AdminTimesheet from './pages/admin/Timesheet'
+import LeaveRequest from './pages/attendance/LeaveRequest'
+import AdminLeaveRequests from './pages/admin/LeaveRequests'
 
 import TeacherDashboard from './pages/teacher/Dashboard'
 import TeacherCourses from './pages/teacher/Courses'
@@ -67,6 +69,8 @@ const adminAttendanceQrEl = <ProtectedRoute roles={['ADMIN']}><AdminAttendanceQr
 const attendanceScanEl = <ProtectedRoute roles={['DOS', 'DOD', 'BURSAR', 'TEACHER']}><AttendanceScan /></ProtectedRoute>
 const myTimesheetEl = <ProtectedRoute roles={['DOS', 'DOD', 'BURSAR', 'TEACHER']}><MyTimesheet /></ProtectedRoute>
 const adminTimesheetEl = <ProtectedRoute roles={['ADMIN']}><AdminTimesheet /></ProtectedRoute>
+const leaveRequestEl = <ProtectedRoute roles={['DOS', 'DOD', 'BURSAR', 'TEACHER']}><LeaveRequest /></ProtectedRoute>
+const adminLeaveRequestsEl = <ProtectedRoute roles={['ADMIN']}><AdminLeaveRequests /></ProtectedRoute>
 
 const teacherDashboardEl = <ProtectedRoute roles={['TEACHER']}><TeacherDashboard /></ProtectedRoute>
 const teacherCoursesEl = <ProtectedRoute roles={['TEACHER']}><TeacherCourses /></ProtectedRoute>
@@ -129,8 +133,10 @@ function App() {
         <Route path="/admin/staff-attendance" element={adminStaffAttendanceEl} />
         <Route path="/admin/attendance-qr" element={adminAttendanceQrEl} />
         <Route path="/admin/timesheets" element={adminTimesheetEl} />
+        <Route path="/admin/leave-requests" element={adminLeaveRequestsEl} />
         <Route path="/attendance/scan" element={attendanceScanEl} />
         <Route path="/attendance/timesheet" element={myTimesheetEl} />
+        <Route path="/attendance/leave" element={leaveRequestEl} />
 
         <Route path="/teacher/dashboard" element={teacherDashboardEl} />
         <Route path="/teacher/courses" element={teacherCoursesEl} />

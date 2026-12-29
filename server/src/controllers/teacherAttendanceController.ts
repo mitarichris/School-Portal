@@ -2,9 +2,10 @@
 import TeacherAttendance from '../models/TeacherAttendance';
 import Timetable from '../models/Timetable';
 import Teacher from '../models/Teacher';
-import DayOff from '../models/DayOff';
+
 import { AuthRequest } from '../middleware/auth';
 import { buildTimesheet } from '../utils/timesheet';
+import { isPublicHoliday as isDayOff } from '../utils/holidays';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -28,14 +29,6 @@ const normalizeTerm = (term?: string): string | undefined => {
   return undefined;
 };
 
-const isDayOff = async (date: Date): Promise<boolean> => {
-  const start = new Date(date);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(date);
-  end.setHours(23, 59, 59, 999);
-  const dayOff = await DayOff.findOne({ date: { $gte: start, $lte: end } });
-  return !!dayOff;
-};
 
 export const getTeacherAttendance = async (req: AuthRequest, res: Response) => {
   try {

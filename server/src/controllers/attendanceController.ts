@@ -7,6 +7,7 @@ import Course from '../models/Course';
 import Enrollment from '../models/Enrollment';
 import { AuthRequest } from '../middleware/auth';
 import { resolveTeacherCourseIds, teacherCanAccessCourse, teacherHasSessionToday } from '../utils/teacherScope';
+import { isPublicHoliday as isDayOff } from '../utils/holidays';
 
 const TERMS = ['Term 1', 'Term 2', 'Term 3'];
 
@@ -16,15 +17,6 @@ const normalizeTerm = (term?: string): string | undefined => {
   const num = parseInt(t, 10);
   if (isNaN(num) || num < 1 || num > 3) return undefined;
   return `Term ${num}`;
-};
-
-const isDayOff = async (date: Date): Promise<boolean> => {
-  const start = new Date(date);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(date);
-  end.setHours(23, 59, 59, 999);
-  const dayOff = await DayOff.findOne({ date: { $gte: start, $lte: end } });
-  return !!dayOff;
 };
 
 export const getAttendanceRecords = async (req: AuthRequest, res: Response) => {

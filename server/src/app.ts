@@ -34,12 +34,14 @@ import timetableRoutes from './routes/timetables';
 import teacherAttendanceRoutes from './routes/teacherAttendance';
 import staffAttendanceRoutes from './routes/staffAttendance';
 import attendanceScanRoutes from './routes/attendanceScan';
+import leaveRequestRoutes from './routes/leaveRequests';
 import transactionRoutes from './routes/transactions';
 import budgetRoutes from './routes/budgets';
 import staffPaymentRoutes from './routes/staffPayments';
 import studentPaymentRoutes from './routes/studentPayments';
 import Teacher from './models/Teacher';
 import { generateUniquePhone } from './utils/phone';
+import { ensureRwandaHolidays } from './utils/holidays';
 
 export const schoolhubApp = express();
 
@@ -72,6 +74,7 @@ schoolhubApp.use('/timetables', timetableRoutes);
 schoolhubApp.use('/teacher-attendance', teacherAttendanceRoutes);
 schoolhubApp.use('/staff-attendance', staffAttendanceRoutes);
 schoolhubApp.use('/attendance-scan', attendanceScanRoutes);
+schoolhubApp.use('/leave-requests', leaveRequestRoutes);
 schoolhubApp.use('/transactions', transactionRoutes);
 schoolhubApp.use('/budgets', budgetRoutes);
 schoolhubApp.use('/staff-payments', staffPaymentRoutes);
@@ -93,6 +96,9 @@ export const connectDB = (): Promise<typeof mongoose> => {
       .connect(process.env.DATABASE_URL!)
       .then(async () => {
         console.log('Connected to MongoDB');
+        try {
+          await ensureRwandaHolidays();
+        } catch (e) { console.log('Rwanda holidays seed skipped:', (e as Error).message); }
         try {
           const col = mongoose.connection.db!.collection('staffpayments');
           const result = await col.updateMany(

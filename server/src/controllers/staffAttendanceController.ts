@@ -1,9 +1,10 @@
 ﻿import { Request, Response } from 'express';
 import StaffAttendance from '../models/StaffAttendance';
 import User from '../models/User';
-import DayOff from '../models/DayOff';
+
 import { AuthRequest } from '../middleware/auth';
 import { buildTimesheet } from '../utils/timesheet';
+import { isPublicHoliday as isDayOff } from '../utils/holidays';
 
 const STAFF_ROLES = ['DOS', 'DOD', 'BURSAR'];
 
@@ -23,14 +24,6 @@ const isWeekend = (date: Date): boolean => {
   return day === 0 || day === 6;
 };
 
-const isDayOff = async (date: Date): Promise<boolean> => {
-  const start = new Date(date);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(date);
-  end.setHours(23, 59, 59, 999);
-  const dayOff = await DayOff.findOne({ date: { $gte: start, $lte: end } });
-  return !!dayOff;
-};
 
 export const getStaffAttendance = async (req: AuthRequest, res: Response) => {
   try {
