@@ -22,6 +22,7 @@ const roleLinks: Record<string, LinkItem[]> = {
     { to: '/admin/users', labelKey: 'nav.users', icon: <Users size={16} /> },
     { to: '/admin/timetable', labelKey: 'nav.timetable', icon: <CalendarCheck size={16} /> },
     { to: '/admin/staff-attendance', labelKey: 'nav.staffAttendance', icon: <UserCheck size={16} /> },
+    { to: '/admin/timesheets', labelKey: 'nav.timesheets', icon: <CalendarDays size={16} /> },
     { to: '/admin/attendance-qr', labelKey: 'nav.attendanceQr', icon: <QrCode size={16} /> },
     { to: '/admin/announcements', labelKey: 'nav.announcements', icon: <Megaphone size={16} /> },
   ],
@@ -32,6 +33,7 @@ const roleLinks: Record<string, LinkItem[]> = {
     { to: '/dos/report-cards', labelKey: 'nav.reportCards', icon: <BarChart3 size={16} /> },
     { to: '/dos/timetable', labelKey: 'nav.timetableTeacher', icon: <CalendarCheck size={16} /> },
     { to: '/dos/staff-attendance', labelKey: 'nav.myAttendance', icon: <UserCheck size={16} /> },
+    { to: '/attendance/timesheet', labelKey: 'nav.myTimesheet', icon: <CalendarDays size={16} /> },
     { to: '/dos/announcements', labelKey: 'nav.announcements', icon: <Megaphone size={16} /> },
   ],
   DOD: [
@@ -39,6 +41,7 @@ const roleLinks: Record<string, LinkItem[]> = {
     { to: '/dod/discipline', labelKey: 'nav.discipline', icon: <ClipboardList size={16} /> },
     { to: '/dod/students', labelKey: 'nav.students', icon: <GraduationCap size={16} /> },
     { to: '/dod/staff-attendance', labelKey: 'nav.myAttendance', icon: <UserCheck size={16} /> },
+    { to: '/attendance/timesheet', labelKey: 'nav.myTimesheet', icon: <CalendarDays size={16} /> },
     { to: '/dod/announcements', labelKey: 'nav.announcements', icon: <Megaphone size={16} /> },
   ],
   TEACHER: [
@@ -46,6 +49,7 @@ const roleLinks: Record<string, LinkItem[]> = {
     { to: '/teacher/courses', labelKey: 'nav.myCourses', icon: <BookOpen size={16} /> },
     { to: '/teacher/attendance', labelKey: 'nav.attendance', icon: <CalendarCheck size={16} /> },
     { to: '/teacher/timetable', labelKey: 'nav.myTimetable', icon: <CalendarDays size={16} /> },
+    { to: '/attendance/timesheet', labelKey: 'nav.myTimesheet', icon: <CalendarDays size={16} /> },
     { to: '/teacher/announcements', labelKey: 'nav.announcements', icon: <Megaphone size={16} /> },
   ],
   STUDENT: [
@@ -67,6 +71,7 @@ const roleLinks: Record<string, LinkItem[]> = {
     { to: '/bursar/transactions', labelKey: 'nav.transactions', icon: <BookMarked size={16} /> },
     { to: '/bursar/payments', labelKey: 'nav.payments', icon: <Wallet size={16} /> },
     { to: '/bursar/staff-attendance', labelKey: 'nav.myAttendance', icon: <UserCheck size={16} /> },
+    { to: '/attendance/timesheet', labelKey: 'nav.myTimesheet', icon: <CalendarDays size={16} /> },
     { to: '/bursar/announcements', labelKey: 'nav.announcements', icon: <Megaphone size={16} /> },
   ],
 };

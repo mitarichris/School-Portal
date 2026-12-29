@@ -1,8 +1,9 @@
-import { Request, Response } from 'express';
+﻿import { Request, Response } from 'express';
 import StaffAttendance from '../models/StaffAttendance';
 import User from '../models/User';
 import DayOff from '../models/DayOff';
 import { AuthRequest } from '../middleware/auth';
+import { buildTimesheet } from '../utils/timesheet';
 
 const STAFF_ROLES = ['DOS', 'DOD', 'BURSAR'];
 
@@ -67,7 +68,6 @@ export const getExpectedStaff = async (req: Request, res: Response) => {
     }
 
     const staff = await User.find({ role: { $in: STAFF_ROLES } }).select('firstName lastName email role');
-    const staffIds = staff.map((s) => s._id);
 
     const start = new Date(date);
     start.setHours(0, 0, 0, 0);
@@ -139,6 +139,37 @@ export const getMyStaffAttendance = async (req: AuthRequest, res: Response) => {
         canMark: !isWknd && !isDayOffDay,
       },
     });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const getMyStaffTimesheet = async (req: AuthRequest, res: Response) => {
+  try {
+    const month = String(req.query.month || '').trim() || new Date().toISOString().slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(month)) return res.status(400).json({ message: 'Month must be YYYY-MM' });
+    const [y, m] = month.split('-').map(Number);
+    const start = new Date(y, m - 1, 1, 0, 0, 0, 0);
+    const end = new Date(y, m, 0, 23, 59, 59, 999);
+    const records = await StaffAttendance.find({ userId: req.user!.id, date: { $gte: start, $lte: end } }).sort({ date: 1 });
+    const timesheet = await buildTimesheet(month, records as any);
+    res.json({ timesheet });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const getStaffTimesheet = async (req: AuthRequest, res: Response) => {
+  try {
+    const month = String(req.query.month || '').trim() || new Date().toISOString().slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(month)) return res.status(400).json({ message: 'Month must be YYYY-MM' });
+    const userId = String(req.query.userId || req.user!.id);
+    const [y, m] = month.split('-').map(Number);
+    const start = new Date(y, m - 1, 1, 0, 0, 0, 0);
+    const end = new Date(y, m, 0, 23, 59, 59, 999);
+    const records = await StaffAttendance.find({ userId, date: { $gte: start, $lte: end } }).sort({ date: 1 });
+    const timesheet = await buildTimesheet(month, records as any);
+    res.json({ timesheet, userId });
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
   }

@@ -1,9 +1,10 @@
-import { Request, Response } from 'express';
+﻿import { Request, Response } from 'express';
 import TeacherAttendance from '../models/TeacherAttendance';
 import Timetable from '../models/Timetable';
 import Teacher from '../models/Teacher';
 import DayOff from '../models/DayOff';
 import { AuthRequest } from '../middleware/auth';
+import { buildTimesheet } from '../utils/timesheet';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -154,6 +155,40 @@ export const getMyTeacherAttendance = async (req: AuthRequest, res: Response) =>
           : null,
       },
     });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const getMyTeacherTimesheet = async (req: AuthRequest, res: Response) => {
+  try {
+    const teacher = await Teacher.findOne({ userId: req.user!.id });
+    if (!teacher) return res.status(403).json({ message: 'Not authorized' });
+    const month = String(req.query.month || '').trim() || new Date().toISOString().slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(month)) return res.status(400).json({ message: 'Month must be YYYY-MM' });
+    const [y, m] = month.split('-').map(Number);
+    const start = new Date(y, m - 1, 1, 0, 0, 0, 0);
+    const end = new Date(y, m, 0, 23, 59, 59, 999);
+    const records = await TeacherAttendance.find({ teacherId: teacher._id, date: { $gte: start, $lte: end } }).sort({ date: 1 });
+    const timesheet = await buildTimesheet(month, records as any);
+    res.json({ timesheet });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const getTeacherTimesheet = async (req: Request, res: Response) => {
+  try {
+    const teacherId = String(req.query.teacherId || '');
+    if (!teacherId) return res.status(400).json({ message: 'teacherId is required' });
+    const month = String(req.query.month || '').trim() || new Date().toISOString().slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(month)) return res.status(400).json({ message: 'Month must be YYYY-MM' });
+    const [y, m] = month.split('-').map(Number);
+    const start = new Date(y, m - 1, 1, 0, 0, 0, 0);
+    const end = new Date(y, m, 0, 23, 59, 59, 999);
+    const records = await TeacherAttendance.find({ teacherId, date: { $gte: start, $lte: end } }).sort({ date: 1 });
+    const timesheet = await buildTimesheet(month, records as any);
+    res.json({ timesheet, teacherId });
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
   }
