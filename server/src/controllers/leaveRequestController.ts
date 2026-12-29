@@ -68,20 +68,43 @@ export const createLeaveRequest = async (req: AuthRequest, res: Response) => {
     if (daysCount < 1) {
       return res.status(400).json({ message: 'Sundays and public holidays are not counted; choose at least one working day' });
     }
+    const clientRequestId = req.body.clientRequestId ? String(req.body.clientRequestId).trim().slice(0, 100) : undefined;
+    if (clientRequestId) {
+      const existing = await LeaveRequest.findOne({ userId: req.user!.id, clientRequestId });
+      if (existing) return res.json({ leaveRequest: existing });
+    }
+    const overlapping = await LeaveRequest.findOne({
+      userId: req.user!.id,
+      status: 'PENDING',
+      startDate: { $lte: endDate },
+      endDate: { $gte: startDate },
+    });
+    if (overlapping) {
+      return res.status(409).json({ message: 'You already have a pending leave request covering these dates.' });
+    }
     const user = await User.findById(req.user!.id).select('firstName lastName role');
     const reason = req.body.reason ? String(req.body.reason).trim().slice(0, 1000) : undefined;
-    const leaveRequest = await LeaveRequest.create({
-      userId: req.user!.id,
-      userName: user ? `${user.firstName} ${user.lastName}` : req.user!.email,
-      userRole: user?.role || req.user!.role,
-      type,
-      startDate,
-      endDate,
-      reason,
-      daysCount,
-      status: 'PENDING',
-    });
-    res.status(201).json({ leaveRequest });
+    try {
+      const leaveRequest = await LeaveRequest.create({
+        userId: req.user!.id,
+        clientRequestId,
+        userName: user ? `${user.firstName} ${user.lastName}` : req.user!.email,
+        userRole: user?.role || req.user!.role,
+        type,
+        startDate,
+        endDate,
+        reason,
+        daysCount,
+        status: 'PENDING',
+      });
+      res.status(201).json({ leaveRequest });
+    } catch (createError: any) {
+      if (createError?.code === 11000 && clientRequestId) {
+        const existing = await LeaveRequest.findOne({ userId: req.user!.id, clientRequestId });
+        if (existing) return res.json({ leaveRequest: existing });
+      }
+      throw createError;
+    }
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
   }

@@ -3,6 +3,7 @@ import { LEAVE_TYPES, LEAVE_STATUSES, LeaveType, LeaveStatus } from '../utils/le
 
 export interface ILeaveRequest extends Document {
   userId: mongoose.Types.ObjectId;
+  clientRequestId?: string;
   userName?: string;
   userRole?: string;
   type: LeaveType;
@@ -21,6 +22,7 @@ export interface ILeaveRequest extends Document {
 const leaveRequestSchema = new Schema<ILeaveRequest>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    clientRequestId: String,
     userName: String,
     userRole: String,
     type: { type: String, required: true, enum: LEAVE_TYPES },
@@ -34,6 +36,11 @@ const leaveRequestSchema = new Schema<ILeaveRequest>(
     reviewNote: String,
   },
   { timestamps: true }
+);
+
+leaveRequestSchema.index(
+  { userId: 1, clientRequestId: 1 },
+  { unique: true, partialFilterExpression: { clientRequestId: { $type: 'string' } } }
 );
 
 export default mongoose.model<ILeaveRequest>('LeaveRequest', leaveRequestSchema);

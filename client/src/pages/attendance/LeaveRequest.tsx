@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../../api/client';
 import PageHeader from '../../components/common/PageHeader';
 import { CalendarOff, Send, Clock, CheckCircle2, XCircle, Trash2 } from 'lucide-react';
@@ -50,6 +50,12 @@ export default function LeaveRequest() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const submittingRef = useRef(false);
+  const clientRequestIdRef = useRef<string>(
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -77,19 +83,33 @@ export default function LeaveRequest() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setError('');
     setSuccess('');
     if (!firstDay || !lastDay) { setError('First day and last day are required'); return; }
+    submittingRef.current = true;
     setSubmitting(true);
     try {
-      await api.post('/leave-requests', { type, startDate: firstDay, endDate: lastDay, reason });
+      await api.post('/leave-requests', {
+        type,
+        startDate: firstDay,
+        endDate: lastDay,
+        reason,
+        clientRequestId: clientRequestIdRef.current,
+      });
       setSuccess('Leave request sent to the admin office.');
+      setFirstDay('');
+      setLastDay('');
       setReason('');
+      clientRequestIdRef.current = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       await load();
     } catch (err: unknown) {
       const e2 = err as { response?: { data?: { message?: string } } };
       setError(e2?.response?.data?.message || 'Failed to send leave request');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
