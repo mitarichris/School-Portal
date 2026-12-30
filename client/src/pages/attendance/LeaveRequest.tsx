@@ -39,7 +39,7 @@ const statusStyle: Record<string, { className: string; icon: React.ReactNode }> 
   REJECTED: { className: 'bg-red-100 text-red-800', icon: <XCircle size={13} /> },
 };
 
-export default function LeaveRequest() {
+export default function LeaveRequest({ embedded = false }: { embedded?: boolean }) {
   const [type, setType] = useState(LEAVE_TYPES[0]);
   const [firstDay, setFirstDay] = useState('');
   const [lastDay, setLastDay] = useState('');
@@ -132,6 +132,7 @@ export default function LeaveRequest() {
         icon={CalendarOff}
         title="Request Leave"
         subtitle="Sundays and public holidays are not counted. Admin office approves or rejects the request."
+        compact={embedded}
       />
 
       {error && <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>}

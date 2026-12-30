@@ -51,7 +51,7 @@ const journalColor: Record<string, string> = {
   OUT: 'bg-slate-100 text-slate-700',
 };
 
-export default function MyTimesheet() {
+export default function MyTimesheet({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const [month, setMonth] = useState(monthNow());
   const [data, setData] = useState<TimesheetData | null>(null);
@@ -85,6 +85,7 @@ export default function MyTimesheet() {
         icon={CalendarDays}
         title="My Timesheet"
         subtitle="Monthly attendance recorded from school QR scans"
+        compact={embedded}
         actions={(
           <input
             type="month"

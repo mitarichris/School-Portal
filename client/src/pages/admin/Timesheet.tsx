@@ -31,7 +31,7 @@ interface TeacherRow { id: string; userId?: { firstName: string; lastName: strin
 const monthNow = () => new Date().toISOString().slice(0, 7);
 const journalColor: Record<string, string> = { IN: 'bg-emerald-100 text-emerald-700', BREAK: 'bg-amber-100 text-amber-700', BACK: 'bg-sky-100 text-sky-700', OUT: 'bg-slate-100 text-slate-700' };
 
-export default function AdminTimesheet() {
+export default function AdminTimesheet({ embedded = false }: { embedded?: boolean }) {
   const [params] = useSearchParams();
   const [month, setMonth] = useState(monthNow());
   const [mode, setMode] = useState<'staff' | 'teacher'>('staff');
@@ -97,7 +97,7 @@ export default function AdminTimesheet() {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={CalendarDays} title="Staff Timesheets" subtitle="Monthly QR attendance totals, days and journal" actions={(
+      <PageHeader icon={CalendarDays} title="Staff Timesheets" subtitle="Monthly QR attendance totals, days and journal" compact={embedded} actions={(
         <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
       )} />
 

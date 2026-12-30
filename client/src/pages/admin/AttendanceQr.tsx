@@ -13,7 +13,7 @@ interface QrData {
   scanPath: string;
 }
 
-export default function AttendanceQr() {
+export default function AttendanceQr({ embedded = false }: { embedded?: boolean }) {
   const [data, setData] = useState<QrData | null>(null);
   const [lat, setLat] = useState('');
   const [lng, setLng] = useState('');
@@ -91,7 +91,7 @@ export default function AttendanceQr() {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={QrCode} title="Attendance QR Code" subtitle="Display at the school entrance for staff and teachers to scan" />
+      <PageHeader icon={QrCode} title="Attendance QR Code" subtitle="Display at the school entrance for staff and teachers to scan" compact={embedded} />
 
       {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
       {message && <div className="p-3 bg-green-50 text-green-700 rounded-lg text-sm">{message}</div>}

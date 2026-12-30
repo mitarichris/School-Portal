@@ -5,9 +5,13 @@ interface PageHeaderProps {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
+  /** Hide title/subtitle when the page is embedded inside a tabbed page, keeping actions */
+  compact?: boolean;
 }
 
-export default function PageHeader({ icon: Icon, title, subtitle, actions }: PageHeaderProps) {
+export default function PageHeader({ icon: Icon, title, subtitle, actions, compact = false }: PageHeaderProps) {
+  if (compact) return actions ? <div className="flex justify-end">{actions}</div> : null;
+
   return (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">

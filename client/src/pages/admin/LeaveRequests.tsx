@@ -32,7 +32,7 @@ const statusStyle: Record<string, string> = {
   REJECTED: 'bg-red-100 text-red-800',
 };
 
-export default function AdminLeaveRequests() {
+export default function AdminLeaveRequests({ embedded = false }: { embedded?: boolean }) {
   const [items, setItems] = useState<LeaveRequestItem[]>([]);
   const [filter, setFilter] = useState('');
   const [loading, setLoading] = useState(true);
@@ -75,6 +75,7 @@ export default function AdminLeaveRequests() {
         icon={CalendarOff}
         title="Leave Requests"
         subtitle="Review, approve or reject staff and teacher leave requests"
+        compact={embedded}
         actions={(
           <select value={filter} onChange={(e) => setFilter(e.target.value)} className="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
             <option value="">All statuses</option>

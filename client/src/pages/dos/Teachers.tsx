@@ -52,7 +52,7 @@ const groupTeachersByClass = (teachers: Teacher[]): ClassGroup[] => {
   });
 };
 
-export default function Teachers() {
+export default function Teachers({ embedded = false }: { embedded?: boolean }) {
   const { t } = useLanguage();
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,7 +97,7 @@ export default function Teachers() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <PageHeader icon={UserCheck} title={t('nav.teachers')} subtitle={t('dashboard.overview')} />
+      <PageHeader icon={UserCheck} title={t('nav.teachers')} subtitle={t('dashboard.overview')} compact={embedded} />
 
       {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
 

@@ -47,7 +47,7 @@ function getWeekDays(): { iso: string; short: string; dayNum: number }[] {
   });
 }
 
-export default function StaffSelfAttendance() {
+export default function StaffSelfAttendance({ embedded = false }: { embedded?: boolean }) {
   const { t } = useLanguage();
   const [todayInfo, setTodayInfo] = useState<TodayInfo | null>(null);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
@@ -124,7 +124,7 @@ export default function StaffSelfAttendance() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <PageHeader icon={CalendarCheck} title={t('nav.myAttendance')} subtitle={t('dashboard.overview')} actions={datePicker} />
+      <PageHeader icon={CalendarCheck} title={t('nav.myAttendance')} subtitle={t('dashboard.overview')} compact={embedded} actions={datePicker} />
 
       <div className="bg-white rounded-xl shadow-sm p-5">
         {selectedIsWeekend && !recordForDate ? (

@@ -52,7 +52,7 @@ interface FormData {
 
 const emptyForm: FormData = { name: '', code: '', description: '', credits: '', term: '', level: '' };
 
-export default function Courses() {
+export default function Courses({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab: TabKey = TABS.find((t) => t.key === searchParams.get('tab'))?.key || 'courses';
@@ -169,6 +169,7 @@ export default function Courses() {
         icon={Library}
         title="My Courses"
         subtitle={SUBTITLES[tab]}
+        compact={embedded}
         actions={
           tab === 'courses' ? (
             <button

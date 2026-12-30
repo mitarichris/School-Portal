@@ -16,7 +16,7 @@ type RowStatus = 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-export default function Attendance() {
+export default function Attendance({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseId, setCourseId] = useState('');
@@ -209,7 +209,7 @@ export default function Attendance() {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={CalendarCheck} title="Attendance" subtitle="Mark attendance & review past records" />
+      <PageHeader icon={CalendarCheck} title="Attendance" subtitle="Mark attendance & review past records" compact={embedded} />
 
       {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
 

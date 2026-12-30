@@ -63,7 +63,7 @@ const ClockTimes = ({ record }: { record: ClockRecord | null }) => {
   );
 };
 
-export default function AdminStaffAttendance() {
+export default function AdminStaffAttendance({ embedded = false }: { embedded?: boolean }) {
   const [date, setDate] = useState(todayStr());
   const [teachers, setTeachers] = useState<TeacherEntry[]>([]);
   const [staff, setStaff] = useState<StaffEntry[]>([]);
@@ -115,10 +115,12 @@ export default function AdminStaffAttendance() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <CalendarCheck className="text-sky-600" size={28} />
-          <h1 className="text-2xl font-bold text-slate-900">Staff Attendance</h1>
-        </div>
+        {!embedded && (
+          <div className="flex items-center gap-3">
+            <CalendarCheck className="text-sky-600" size={28} />
+            <h1 className="text-2xl font-bold text-slate-900">Staff Attendance</h1>
+          </div>
+        )}
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
           className="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
       </div>

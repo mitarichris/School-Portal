@@ -97,7 +97,7 @@ export default function Dashboard() {
     { label: t('dashboard.students'), value: studentsCount, icon: GraduationCap, to: '/dos/students' },
     { label: t('dashboard.teachers'), value: teachersCount, icon: UserCheck, to: '/dos/teachers' },
     { label: t('dashboard.courses'), value: coursesCount, icon: BookOpen, to: '/dos/teachers' },
-    { label: t('dashboard.competencyRate'), value: `${passRate}%`, icon: BarChart3, to: '/dos/report-cards' },
+    { label: t('dashboard.competencyRate'), value: `${passRate}%`, icon: BarChart3, to: '/dos/students?view=report-cards' },
   ];
 
   return (

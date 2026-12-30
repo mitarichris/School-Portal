@@ -23,7 +23,7 @@ const deptInfo = (d: TimetableEntry['departmentId']) => {
   return '-';
 };
 
-export default function TeacherTimetable() {
+export default function TeacherTimetable({ embedded = false }: { embedded?: boolean }) {
   const [entries, setEntries] = useState<TimetableEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -74,7 +74,7 @@ export default function TeacherTimetable() {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={CalendarDays} title="My Timetable" subtitle="Your weekly schedule" />
+      <PageHeader icon={CalendarDays} title="My Timetable" subtitle="Your weekly schedule" compact={embedded} />
 
       {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
       {attError && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{attError}</div>}

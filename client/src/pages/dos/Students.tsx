@@ -42,7 +42,7 @@ interface MarkForm {
 
 const EMPTY_MARK_FORM: MarkForm = { courseId: '', score: '', totalScore: '100', term: 'Term 1', remarks: '' };
 
-export default function Students() {
+export default function Students({ embedded = false }: { embedded?: boolean }) {
   const { t } = useLanguage();
   const [students, setStudents] = useState<Student[]>([]);
   const [resultsMap, setResultsMap] = useState<Record<string, StudentResultsPayload>>({});
@@ -297,7 +297,7 @@ export default function Students() {
   if (error) {
     return (
       <div className="space-y-6">
-        <PageHeader icon={GraduationCap} title={t('students.title')} subtitle={t('dashboard.overview')} />
+        {!embedded && <PageHeader icon={GraduationCap} title={t('students.title')} subtitle={t('dashboard.overview')} />}
         <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
           <p className="text-red-700 mb-3">{error}</p>
           <button onClick={handleRetry} className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors">
@@ -317,7 +317,7 @@ export default function Students() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <PageHeader icon={GraduationCap} title={t('students.title')} subtitle={t('dashboard.overview')} />
+      <PageHeader icon={GraduationCap} title={t('students.title')} subtitle={t('dashboard.overview')} compact={embedded} />
 
       {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
 

@@ -13,7 +13,7 @@ interface ReportCardStudent extends Student {
 
 const TERMS = ['Term 1', 'Term 2', 'Term 3'];
 
-export default function ReportCards() {
+export default function ReportCards({ embedded = false }: { embedded?: boolean }) {
   const { t } = useLanguage();
   const [students, setStudents] = useState<ReportCardStudent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -228,7 +228,7 @@ export default function ReportCards() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <PageHeader icon={BarChart3} title={t('reportCards.title')} subtitle={t('reportCards.subtitle')} />
+      <PageHeader icon={BarChart3} title={t('reportCards.title')} subtitle={t('reportCards.subtitle')} compact={embedded} />
 
       {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
 
