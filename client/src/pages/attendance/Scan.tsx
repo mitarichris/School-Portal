@@ -155,13 +155,18 @@ export default function AttendanceScan() {
             const w = video.videoWidth;
             const h = video.videoHeight;
             if (w > 0 && h > 0) {
-              canvas.width = w;
-              canvas.height = h;
+              // Crop to the centre square shown in the viewfinder so only a QR
+              // inside the small rectangle is detected.
+              const size = Math.min(w, h);
+              const sx = (w - size) / 2;
+              const sy = (h - size) / 2;
+              canvas.width = size;
+              canvas.height = size;
               const ctx = canvas.getContext('2d', { willReadFrequently: true });
               if (ctx) {
-                ctx.drawImage(video, 0, 0, w, h);
-                const image = ctx.getImageData(0, 0, w, h);
-                const found = jsQR(image.data, w, h, { inversionAttempts: 'dontInvert' });
+                ctx.drawImage(video, sx, sy, size, size, 0, 0, size, size);
+                const image = ctx.getImageData(0, 0, size, size);
+                const found = jsQR(image.data, size, size, { inversionAttempts: 'dontInvert' });
                 if (found?.data) {
                   const code = extractToken(found.data);
                   setToken(code);
@@ -307,18 +312,25 @@ export default function AttendanceScan() {
       )}
 
       {cameraOpen && (
-        <div className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4">
-          <div className="w-full max-w-md relative">
-            <button
-              onClick={stopCamera}
-              className="absolute -top-11 right-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 text-white text-sm hover:bg-white/25"
-            >
-              <X size={16} /> Close
-            </button>
-            <video ref={videoRef} playsInline muted className="w-full rounded-xl bg-black" />
+        <div className="fixed inset-0 z-50 bg-black/80 flex flex-col items-center justify-center p-4">
+          <button
+            onClick={stopCamera}
+            className="mb-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 text-white text-sm hover:bg-white/25"
+          >
+            <X size={16} /> Close
+          </button>
+          <div className="relative w-64 h-64 sm:w-72 sm:h-72 rounded-2xl overflow-hidden border-2 border-sky-400 shadow-2xl bg-black">
+            <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
             <canvas ref={canvasRef} className="hidden" />
-            <p className="text-center text-white text-sm mt-4">Point your camera at the school attendance QR code</p>
+            {/* Corner guides marking the QR scan area */}
+            <span className="pointer-events-none absolute top-2 left-2 w-6 h-6 border-t-4 border-l-4 border-white rounded-tl-md" />
+            <span className="pointer-events-none absolute top-2 right-2 w-6 h-6 border-t-4 border-r-4 border-white rounded-tr-md" />
+            <span className="pointer-events-none absolute bottom-2 left-2 w-6 h-6 border-b-4 border-l-4 border-white rounded-bl-md" />
+            <span className="pointer-events-none absolute bottom-2 right-2 w-6 h-6 border-b-4 border-r-4 border-white rounded-br-md" />
           </div>
+          <p className="text-center text-white text-sm mt-4 max-w-xs">
+            Place the school QR code inside the square frame
+          </p>
         </div>
       )}
     </div>
