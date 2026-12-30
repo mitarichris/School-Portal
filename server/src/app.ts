@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import path from 'path';
+import { BRAND } from './brand';
 
 // Global JSON defaults: include virtuals (adds `id` alongside `_id`) on every
 // document, independent of schema/plugin registration order.
@@ -42,6 +43,7 @@ import studentPaymentRoutes from './routes/studentPayments';
 import Teacher from './models/Teacher';
 import { generateUniquePhone } from './utils/phone';
 import { ensureRwandaHolidays } from './utils/holidays';
+import calendarRoutes from './routes/calendar';
 
 export const schoolhubApp = express();
 
@@ -50,7 +52,7 @@ schoolhubApp.use(express.json({ limit: '50mb' }));
 schoolhubApp.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 schoolhubApp.get('/health', (_req, res) => {
-  res.json({ status: 'ok', message: 'SchoolHub API is running' });
+  res.json({ status: 'ok', message: `${BRAND.name} API is running` });
 });
 
 schoolhubApp.use('/auth', authRoutes);
@@ -75,6 +77,7 @@ schoolhubApp.use('/teacher-attendance', teacherAttendanceRoutes);
 schoolhubApp.use('/staff-attendance', staffAttendanceRoutes);
 schoolhubApp.use('/attendance-scan', attendanceScanRoutes);
 schoolhubApp.use('/leave-requests', leaveRequestRoutes);
+schoolhubApp.use('/calendar', calendarRoutes);
 schoolhubApp.use('/transactions', transactionRoutes);
 schoolhubApp.use('/budgets', budgetRoutes);
 schoolhubApp.use('/staff-payments', staffPaymentRoutes);

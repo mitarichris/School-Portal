@@ -4,6 +4,7 @@ import { useAuth } from './context/useAuth'
 import { ProtectedRoute } from './components/common/ProtectedRoute'
 import { Layout } from './components/layout/Layout'
 import Login from './pages/auth/Login'
+import YearCalendar from './pages/calendar/YearCalendar'
 
 import AdminDashboard from './pages/admin/Dashboard'
 import AdminUsers from './pages/admin/Users'
@@ -126,6 +127,7 @@ function App() {
       <Route path="/login" element={loginEl} />
 
       <Route element={layoutEl}>
+        <Route path="/calendar" element={<ProtectedRoute><YearCalendar /></ProtectedRoute>} />
         <Route path="/admin/dashboard" element={adminDashboardEl} />
         <Route path="/admin/users" element={adminUsersEl} />
 

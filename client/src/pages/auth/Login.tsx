@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { BRAND } from '../../brand';
 import { useAuth } from '../../context/useAuth';
 import { useLanguage } from '../../context/LanguageContext';
 import { GraduationCap, Mail, Lock, CheckCircle2, ShieldCheck, Globe } from 'lucide-react';
@@ -71,7 +72,7 @@ export default function Login() {
                 <GraduationCap size={24} />
               </div>
               <div>
-                <h2 className="text-xl font-bold leading-tight">SchoolHub</h2>
+                <h2 className="text-xl font-bold leading-tight">{BRAND.name}</h2>
                 <p className="text-sm text-sky-300">School Management Platform</p>
               </div>
             </div>
@@ -101,7 +102,7 @@ export default function Login() {
               <GraduationCap size={24} className="text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900 leading-tight">SchoolHub</h2>
+              <h2 className="text-xl font-bold text-slate-900 leading-tight">{BRAND.name}</h2>
               <p className="text-sm text-slate-500">School Management Platform</p>
             </div>
           </div>

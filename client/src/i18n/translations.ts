@@ -1,3 +1,5 @@
+import { BRAND } from '../brand';
+
 export type TranslationKey = keyof typeof translations.en;
 
 const translations = {
@@ -47,6 +49,7 @@ const translations = {
     'nav.reportCards': 'Report Cards',
     'nav.marks': 'Marks',
     'nav.timetable': 'Timetable',
+    'nav.calendar': 'Calendar',
     'nav.timetableTeacher': 'Timetable & Teacher Attendance',
     'nav.myTimetable': 'My Timetable',
     'nav.attendanceAndTimesheet': 'Attendance & Timesheet',
@@ -78,6 +81,7 @@ const translations = {
     'section.deanOfStudies': 'Dean of Studies',
     'section.deanOfDiscipline': 'Dean of Discipline',
     'section.finance': 'Finance',
+    'section.general': 'General',
 
     // Dashboard
     'dashboard.welcome': 'Welcome',
@@ -186,10 +190,10 @@ const translations = {
     'settings.english': 'English',
     'settings.french': 'French',
 
-    // Igahub Agent
-    'agent.title': 'Igahub Agent',
-    'agent.subtitle': 'Your SchoolHub AI assistant',
-    'agent.greeting': "Hi! I'm Igahub Agent, your SchoolHub assistant. Ask me about your courses, grades, attendance, announcements, or anything else in the portal.",
+    // AI Assistant
+    'agent.title': BRAND.assistant,
+    'agent.subtitle': `Your ${BRAND.name} AI assistant`,
+    'agent.greeting': `Hi! I'm ${BRAND.assistant}, your ${BRAND.name} assistant. Ask me about your courses, grades, attendance, announcements, or anything else in the portal.`,
     'agent.placeholder': 'Ask me anything...',
     'agent.send': 'Send',
     'agent.thinking': 'Thinking...',
@@ -241,6 +245,7 @@ const translations = {
     'nav.reportCards': 'Bulletins',
     'nav.marks': 'Notes',
     'nav.timetable': 'Emploi du temps',
+    'nav.calendar': 'Calendrier',
     'nav.timetableTeacher': 'Emploi du temps & Presence',
     'nav.myTimetable': 'Mon emploi du temps',
     'nav.attendanceAndTimesheet': 'Presence & Feuille de temps',
@@ -272,6 +277,7 @@ const translations = {
     'section.deanOfStudies': 'Doyen des etudes',
     'section.deanOfDiscipline': 'Doyen de la discipline',
     'section.finance': 'Finance',
+    'section.general': 'General',
 
     // Dashboard
     'dashboard.welcome': 'Bienvenue',
@@ -380,10 +386,10 @@ const translations = {
     'settings.english': 'Anglais',
     'settings.french': 'Francais',
 
-    // Igahub Agent
-    'agent.title': 'Igahub Agent',
-    'agent.subtitle': 'Votre assistant IA SchoolHub',
-    'agent.greeting': "Bonjour ! Je suis Igahub Agent, votre assistant SchoolHub. Interrogez-moi sur vos cours, notes, presences, annonces ou tout autre chose du portail.",
+    // AI Assistant
+    'agent.title': BRAND.assistant,
+    'agent.subtitle': `Votre assistant IA ${BRAND.name}`,
+    'agent.greeting': `Bonjour ! Je suis ${BRAND.assistant}, votre assistant ${BRAND.name}. Interrogez-moi sur vos cours, notes, presences, annonces ou tout autre chose du portail.`,
     'agent.placeholder': 'Posez une question...',
     'agent.send': 'Envoyer',
     'agent.thinking': 'Réflexion en cours...',

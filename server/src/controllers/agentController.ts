@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { chatWithOllama, type ChatMessage } from '../services/ollama';
 import { buildAgentContext, PERSON_LOOKUP_ROLES } from '../services/agentContext';
+import { BRAND } from '../brand';
 
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_HISTORY = 20;
@@ -22,7 +23,7 @@ const buildSystemPrompt = (role: string, name: string, context: string): string 
   const canLookupPeople = PERSON_LOOKUP_ROLES.includes(role);
 
   return [
-    `You are Igahub Agent, the friendly AI assistant built into SchoolHub, a school management portal. You help students, teachers, parents and staff understand and use the portal.`,
+    `You are ${BRAND.assistant}, the friendly AI assistant built into ${BRAND.name}, a school management portal. You help students, teachers, parents and staff understand and use the portal.`,
     `The person chatting with you is ${name}, logged in with the role: ${role}.`,
     `Today's date is ${date}.`,
     ``,
@@ -73,14 +74,14 @@ export const chat = async (req: AuthRequest, res: Response) => {
     const reply = await chatWithOllama(messages);
     res.json({ reply });
   } catch (error) {
-    console.error('Igahub Agent error:', error);
+    console.error(`${BRAND.assistant} error:`, error);
 
     const detail = error instanceof Error ? error.message : '';
     const isOffline = /fetch failed|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|timed out|timeout|aborted|network/i.test(detail);
 
-    let message = 'Igahub Agent could not generate a reply right now. Please try again in a moment.';
+    let message = `${BRAND.assistant} could not generate a reply right now. Please try again in a moment.`;
     if (isOffline) {
-      message = 'Igahub Agent is offline right now. Make sure Ollama is running on the server, then try again.';
+      message = `${BRAND.assistant} is offline right now. Make sure Ollama is running on the server, then try again.`;
     } else if (/no ollama models/i.test(detail)) {
       message = detail;
     }
