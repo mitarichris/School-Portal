@@ -156,7 +156,7 @@ export function Sidebar() {
         </div>
       </nav>
 
-      <div className="p-3 border-t border-blue-900 space-y-2 shrink-0">
+      <div className="p-3 pb-14 lg:pb-3 border-t border-blue-900 space-y-2 shrink-0">
         <button
           type="button"
           onClick={toggleLanguage}
@@ -174,13 +174,15 @@ export function Sidebar() {
             <p className="font-medium truncate">{user.firstName} {user.lastName}</p>
             <p className="text-blue-400 text-xs truncate">{t(sectionLabels[user.role] as any)}</p>
           </div>
-          <button
-            type="button"
-            onClick={logout}
-            title={t('auth.logout')}
-            className="p-2 rounded-lg text-blue-400 hover:text-white hover:bg-blue-900 transition-colors shrink-0"
-          ><LogOut size={18} /></button>
         </div>
+        <button
+          type="button"
+          onClick={logout}
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-red-600/90 hover:text-white transition-colors"
+        >
+          <LogOut size={16} />
+          <span>{t('auth.logout')}</span>
+        </button>
       </div>
     </div>
   );
