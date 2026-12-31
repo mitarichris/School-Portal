@@ -65,13 +65,13 @@ export default function AgentWidget() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label={t('agent.title')}
-        className="fixed bottom-4 right-4 z-50 w-14 h-14 rounded-full bg-sky-600 hover:bg-sky-700 text-white shadow-xl flex items-center justify-center transition-colors"
+        className="fixed bottom-16 right-4 z-50 w-14 h-14 rounded-full bg-sky-600 hover:bg-sky-700 text-white shadow-xl flex items-center justify-center transition-colors"
       >
         {open ? <X size={24} /> : <Bot size={26} />}
       </button>
 
       {open && (
-        <div className="fixed bottom-24 right-4 z-50 w-[24rem] max-w-[calc(100vw-2rem)] h-[32rem] max-h-[calc(100vh-7rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+        <div className="fixed bottom-36 right-4 z-50 w-[24rem] max-w-[calc(100vw-2rem)] h-[32rem] max-h-[calc(100vh-7rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
           <div className="bg-gradient-to-br from-blue-950 via-blue-900 to-sky-900 text-white px-4 py-3 flex items-center gap-3 shrink-0">
             <div className="w-9 h-9 bg-white/10 border border-white/20 rounded-full flex items-center justify-center shrink-0">
               <Bot size={18} />
