@@ -16,20 +16,32 @@ interface ScanRecord {
   remarks?: string;
 }
 
+type ScanActionKey = 'CLOCK_IN' | 'BREAK_IN' | 'BREAK_OUT' | 'CLOCK_OUT';
+
 interface MyStatus {
   record: ScanRecord | null;
-  nextAction: 'CLOCK_IN' | 'BREAK_IN' | 'BREAK_OUT' | 'CLOCK_OUT' | 'DONE';
+  nextAction: ScanActionKey | 'DONE';
   isWeekend?: boolean;
   isDayOff: boolean;
+  breakNeeded?: boolean;
+  schedule?: { startTime: string; endTime: string; spanMinutes: number; sessionCount: number; breakNeeded: boolean } | null;
+  allowed?: Record<ScanActionKey, boolean>;
 }
 
 const ACTION_LABEL: Record<string, string> = {
   CLOCK_IN: 'Clock In',
-  BREAK_IN: 'Start Lunch Break',
-  BREAK_OUT: 'End Lunch Break',
+  BREAK_IN: 'Start Break',
+  BREAK_OUT: 'End Break',
   CLOCK_OUT: 'Clock Out',
   DONE: 'Completed for today',
 };
+
+const ACTION_BUTTONS: { action: ScanActionKey; label: string; color: string; defaultHint: string }[] = [
+  { action: 'CLOCK_IN', label: 'Clock In', color: 'bg-green-600 hover:bg-green-700 text-white focus-visible:ring-green-500', defaultHint: 'Start your work day' },
+  { action: 'BREAK_IN', label: 'Start Break', color: 'bg-yellow-400 hover:bg-yellow-300 text-yellow-950 focus-visible:ring-yellow-500', defaultHint: 'Pause work for a break' },
+  { action: 'BREAK_OUT', label: 'End Break', color: 'bg-blue-600 hover:bg-blue-700 text-white focus-visible:ring-blue-500', defaultHint: 'Resume work after break' },
+  { action: 'CLOCK_OUT', label: 'Clock Out', color: 'bg-red-600 hover:bg-red-700 text-white focus-visible:ring-red-500', defaultHint: 'Finish work for today' },
+];
 
 const fmt = (v?: string) => (v ? new Date(v).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-');
 
@@ -57,6 +69,7 @@ export default function AttendanceScan() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [chosenAction, setChosenAction] = useState<ScanActionKey | null>(null);
   const autoRan = useRef(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -85,15 +98,29 @@ export default function AttendanceScan() {
     );
   });
 
-  const submitScan = useCallback(async (code: string) => {
+  const blockedDay = !!(status?.isWeekend || status?.isDayOff);
+  const allowed: Record<ScanActionKey, boolean> = status?.allowed || {
+    CLOCK_IN: !status?.record?.clockInAt,
+    BREAK_IN: !!status?.record?.clockInAt && !status?.record?.breakInAt && !status?.record?.clockOutAt && status?.breakNeeded !== false,
+    BREAK_OUT: !!status?.record?.breakInAt && !status?.record?.breakOutAt && !status?.record?.clockOutAt,
+    CLOCK_OUT: !!status?.record?.clockInAt && !status?.record?.clockOutAt && (!status?.record?.breakInAt || !!status?.record?.breakOutAt),
+  };
+  const smartNext: ScanActionKey = status?.nextAction && status.nextAction !== 'DONE' ? status.nextAction : 'CLOCK_IN';
+  const activeAction: ScanActionKey = chosenAction && allowed[chosenAction] ? chosenAction : smartNext;
+  const activeActionRef = useRef<ScanActionKey>(activeAction);
+  activeActionRef.current = activeAction;
+
+  const submitScan = useCallback(async (code: string, actionOverride?: ScanActionKey | null) => {
     if (!code.trim()) { setError('Scan or enter the QR code token first'); return; }
     setSubmitting(true);
     setError('');
     setMessage('');
     try {
       const { lat, lng } = await getLocation();
-      const res = await api.post('/attendance-scan/scan', { token: code.trim(), lat, lng });
+      const action = actionOverride === null ? undefined : (actionOverride || activeActionRef.current);
+      const res = await api.post('/attendance-scan/scan', { token: code.trim(), lat, lng, ...(action ? { action } : {}) });
       setMessage(res.data.message || 'Attendance recorded');
+      setChosenAction(null);
       await loadStatus();
     } catch (err: unknown) {
       const e = err as { message?: string; response?: { data?: { message?: string } } };
@@ -103,12 +130,21 @@ export default function AttendanceScan() {
     }
   }, [loadStatus]);
 
+  const handleActionButton = (action: ScanActionKey) => {
+    if (submitting || blockedDay || status?.nextAction === 'DONE' || !allowed[action]) return;
+    setChosenAction(action);
+    activeActionRef.current = action;
+    setError('');
+    setMessage('');
+    setCameraOpen(true);
+  };
+
   useEffect(() => {
     const code = params.get('token');
     if (code && !autoRan.current && !loading) {
       autoRan.current = true;
       setToken(code);
-      submitScan(code);
+      submitScan(code, null);
     }
   }, [params, loading, submitScan]);
 
@@ -204,10 +240,10 @@ export default function AttendanceScan() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">Next Action</h2>
+              <h2 className="text-lg font-semibold text-slate-900">Today's Attendance</h2>
               {status && status.nextAction !== 'DONE' && (
                 <span className="px-3 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">
-                  {ACTION_LABEL[status.nextAction]}
+                  Next: {ACTION_LABEL[status.nextAction]}
                 </span>
               )}
             </div>
@@ -218,12 +254,24 @@ export default function AttendanceScan() {
               </div>
             )}
 
+            {status?.schedule && (
+              <div className={`p-3 rounded-lg text-sm border ${status.breakNeeded ? 'bg-sky-50 border-sky-100 text-sky-800' : 'bg-emerald-50 border-emerald-100 text-emerald-800'}`}>
+                <p className="font-medium">
+                  Today's work schedule: {status.schedule.startTime} – {status.schedule.endTime}
+                  <span className="font-normal text-xs ml-2">({(status.schedule.spanMinutes / 60).toFixed(status.schedule.spanMinutes % 60 ? 1 : 0)}h)</span>
+                </p>
+                <p className="text-xs mt-0.5">
+                  {status.breakNeeded ? 'Long shift — you can record a break.' : 'Short shift — no break needed. Clock in, then clock out directly.'}
+                </p>
+              </div>
+            )}
+
             {status?.record ? (
               <div className="grid grid-cols-2 gap-3 text-sm">
                 {([
                   ['Clock In', status.record.clockInAt],
-                  ['Break In', status.record.breakInAt],
-                  ['Break Out', status.record.breakOutAt],
+                  ['Start Break', status.record.breakInAt],
+                  ['End Break', status.record.breakOutAt],
                   ['Clock Out', status.record.clockOutAt],
                 ] as const).map(([label, value]) => (
                   <div key={label} className="p-3 rounded-lg bg-slate-50 border border-slate-100">
@@ -233,31 +281,63 @@ export default function AttendanceScan() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-slate-500">You haven't scanned in yet today.</p>
+              <p className="text-sm text-slate-500">You haven't clocked in yet today.</p>
             )}
 
             {status?.nextAction === 'DONE' && (
               <div className="flex items-center gap-2 p-3 bg-green-50 text-green-700 rounded-lg text-sm">
-                <CheckCircle2 size={18} /> You have completed all attendance steps for today.
+                <CheckCircle2 size={18} /> You have clocked out for today. See you tomorrow!
               </div>
             )}
 
+            <div className="space-y-3">
+              <p className="text-sm font-medium text-slate-700">Tap an action, then scan the school QR code</p>
+              <div className="grid grid-cols-2 gap-3">
+                {ACTION_BUTTONS.map((b) => {
+                  const enabled = !submitting && !blockedDay && status?.nextAction !== 'DONE' && allowed[b.action];
+                  const hint = b.action === 'BREAK_IN' && status?.breakNeeded === false
+                    ? 'No break needed today'
+                    : b.defaultHint;
+                  return (
+                    <button
+                      key={b.action}
+                      type="button"
+                      onClick={() => handleActionButton(b.action)}
+                      disabled={!enabled}
+                      title={hint}
+                      className={`rounded-xl px-4 py-4 text-left shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-opacity-100 ${b.color} ${
+                        enabled && activeAction === b.action ? 'ring-2 ring-offset-2 ring-slate-800' : ''
+                      }`}
+                    >
+                      <span className="block text-base font-bold">{b.label}</span>
+                      <span className={`block text-[11px] mt-0.5 ${b.action === 'BREAK_IN' ? 'text-yellow-900' : 'text-white/85'}`}>{hint}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {!status?.breakNeeded && !status?.record?.clockInAt && (
+                <p className="text-xs text-emerald-700">No break is needed for your shift today — use Clock In and Clock Out.</p>
+              )}
+            </div>
+
             <div className="border-t border-slate-200 pt-4 space-y-3">
-              <p className="text-sm font-medium text-slate-700">Scan the school QR code</p>
+              <p className="text-sm font-medium text-slate-700">Selected action: <span className="text-sky-700">{ACTION_LABEL[activeAction]}</span></p>
               <p className="text-xs text-slate-500 flex items-start gap-1.5">
                 <MapPin size={14} className="mt-0.5 shrink-0 text-sky-600" />
                 Your device location must be enabled and you must be within the school area.
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
+                  type="button"
                   onClick={() => setCameraOpen(true)}
-                  disabled={submitting || status?.nextAction === 'DONE' || status?.isWeekend || status?.isDayOff}
+                  disabled={submitting || status?.nextAction === 'DONE' || blockedDay || !allowed[activeAction]}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-sky-600 text-white text-sm font-medium hover:bg-sky-700 disabled:opacity-50"
                 >
                   <Camera size={16} />
-                  {submitting ? 'Verifying...' : `Scan: ${ACTION_LABEL[status?.nextAction || 'CLOCK_IN']}`}
+                  {submitting ? 'Verifying...' : `Scan QR: ${ACTION_LABEL[activeAction]}`}
                 </button>
                 <button
+                  type="button"
                   onClick={() => loadStatus().catch(() => {})}
                   className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200"
                 >
@@ -275,17 +355,15 @@ export default function AttendanceScan() {
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none"
                   />
                   <button
+                    type="button"
                     onClick={() => submitScan(token)}
-                    disabled={submitting || status?.nextAction === 'DONE' || status?.isWeekend || status?.isDayOff}
+                    disabled={submitting || status?.nextAction === 'DONE' || blockedDay || !allowed[activeAction]}
                     className="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-50"
                   >
-                    Submit Token
+                    Submit Token ({ACTION_LABEL[activeAction]})
                   </button>
                 </div>
               </details>
-              <p className="text-xs text-slate-400">
-                Tap the blue button above to open your camera and point it at the QR code on the school wall.
-              </p>
             </div>
 
             {error && <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
@@ -293,15 +371,15 @@ export default function AttendanceScan() {
           </div>
 
           <div className="bg-white rounded-xl shadow-sm p-6 space-y-3">
-            <h2 className="text-lg font-semibold text-slate-900">Daily Flow</h2>
+            <h2 className="text-lg font-semibold text-slate-900">How It Works</h2>
             <ol className="list-decimal list-inside space-y-2 text-sm text-slate-600">
-              <li><strong>Morning arrival:</strong> scan the QR at the entrance to Clock In automatically.</li>
-              <li><strong>Lunch:</strong> scan to start your break (Break In).</li>
-              <li><strong>After lunch:</strong> scan again to end your break (Break Out).</li>
-              <li><strong>End of day:</strong> scan to Clock Out.</li>
+              <li><strong>Clock In (green):</strong> tap Clock In and scan the school QR when you arrive.</li>
+              <li><strong>Start Break (yellow):</strong> for longer shifts, tap Start Break when going on break.</li>
+              <li><strong>End Break (blue):</strong> tap End Break when coming back from break.</li>
+              <li><strong>Clock Out (red):</strong> tap Clock Out to finish work. Short shifts (4h or less, e.g. 2pm–4pm) don't need a break — go straight from Clock In to Clock Out.</li>
             </ol>
             <div className="p-3 rounded-lg bg-sky-50 text-sky-800 text-xs">
-              Each scan checks a valid, current school QR code plus your GPS location. You cannot record attendance from home.
+              Each button scans a valid, current school QR code plus checks your GPS location. You cannot record attendance from home.
             </div>
             <Link to={homePath} className="inline-block text-sm text-sky-600 hover:text-sky-800 mt-2">
               Back to dashboard
@@ -328,8 +406,11 @@ export default function AttendanceScan() {
             <span className="pointer-events-none absolute bottom-2 left-2 w-6 h-6 border-b-4 border-l-4 border-white rounded-bl-md" />
             <span className="pointer-events-none absolute bottom-2 right-2 w-6 h-6 border-b-4 border-r-4 border-white rounded-br-md" />
           </div>
-          <p className="text-center text-white text-sm mt-4 max-w-xs">
-            Place the school QR code inside the square frame
+          <p className="mt-4 px-3 py-1 rounded-full bg-white text-slate-900 text-xs font-semibold">
+            Action: {ACTION_LABEL[activeAction]}
+          </p>
+          <p className="text-center text-white text-sm mt-2 max-w-xs">
+            {submitting ? 'Verifying QR and location...' : `Place the school QR code inside the square frame to ${ACTION_LABEL[activeAction]}`}
           </p>
         </div>
       )}
