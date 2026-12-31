@@ -7,6 +7,7 @@ export interface IUser extends Document {
   firstName: string;
   lastName: string;
   phone?: string;
+  salary?: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -19,6 +20,7 @@ const userSchema = new Schema<IUser>(
     firstName: { type: String, required: true },
     lastName: { type: String, required: true },
     phone: { type: String },
+    salary: { type: Number, min: 0, default: null },
   },
   { timestamps: true }
 );

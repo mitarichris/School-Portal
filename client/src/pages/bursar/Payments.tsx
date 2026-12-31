@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, Fragment } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
-import { Wallet, Users, GraduationCap, Plus, X, Search, Check, ChevronDown } from 'lucide-react';
+import { Wallet, Users, GraduationCap, Plus, X, Search, Check, ChevronDown, Pencil } from 'lucide-react';
 import PageHeader from '../../components/common/PageHeader';
 import { groupStudentsByLevelTrade, departmentOf } from '../../utils/groupStudents';
 import type { Student } from '../../types';
@@ -19,8 +19,9 @@ const SALARY_BY_ROLE: Record<string, number> = {
   DOD: 250000,
   BURSAR: 300000,
 };
+const DEFAULT_SALARY = 200000;
 
-interface StaffUser { id: string; firstName: string; lastName: string; email: string; role: string }
+interface StaffUser { id: string; firstName: string; lastName: string; email: string; role: string; salary?: number | null }
 interface TeacherRecord {
   _id: string;
   userId: { id?: string; _id?: string; firstName: string; lastName: string; email: string; role?: string };
@@ -55,7 +56,11 @@ function StaffPaymentsSection() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [editingPayment, setEditingPayment] = useState<StaffPayment | null>(null);
   const [form, setForm] = useState({ userId: '', amount: '', type: 'SALARY' as string, term: 'Term 1', year: String(new Date().getFullYear()), month: String(new Date().getMonth() + 1), description: '', budgetId: '' });
+  const [salaryMember, setSalaryMember] = useState<StaffUser | null>(null);
+  const [salaryAmount, setSalaryAmount] = useState('');
+  const [savingSalary, setSavingSalary] = useState(false);
   const [filterMonth, setFilterMonth] = useState('');
   const [filterPaid, setFilterPaid] = useState('');
   const [saving, setSaving] = useState(false);
@@ -83,7 +88,10 @@ function StaffPaymentsSection() {
 
   const staffName = (u: StaffUser) => `${u.firstName} ${u.lastName}`;
 
-  const salaryFor = (role: string) => SALARY_BY_ROLE[role] || 200000;
+  const salaryFor = (member: StaffUser) =>
+    member.salary != null && Number.isFinite(member.salary)
+      ? member.salary
+      : SALARY_BY_ROLE[member.role] ?? DEFAULT_SALARY;
 
   const uidOf = (u: unknown) => {
     if (u && typeof u === 'object') {
@@ -111,9 +119,10 @@ function StaffPaymentsSection() {
   const openAddFor = (member?: StaffUser) => {
     const s = member || staff[0];
     const role = s?.role || 'TEACHER';
+    setEditingPayment(null);
     setForm({
       userId: s?.id || '',
-      amount: String(salaryFor(role)),
+      amount: String(s ? salaryFor(s) : SALARY_BY_ROLE[role] ?? DEFAULT_SALARY),
       type: 'SALARY',
       term: 'Term 1',
       year: String(new Date().getFullYear()),
@@ -122,6 +131,27 @@ function StaffPaymentsSection() {
       budgetId: '',
     });
     setShowForm(true);
+  };
+
+  const openEditPayment = (p: StaffPayment) => {
+    setEditingPayment(p);
+    setForm({
+      userId: uidOf(p.userId),
+      amount: String(p.amount),
+      type: p.type,
+      term: p.term,
+      year: String(p.year),
+      month: String(p.month),
+      description: p.description,
+      budgetId: typeof p.budgetId === 'object' && p.budgetId ? p.budgetId._id : '',
+    });
+    setShowForm(true);
+  };
+
+  const openEditSalary = (member: StaffUser) => {
+    setError('');
+    setSalaryMember(member);
+    setSalaryAmount(String(salaryFor(member)));
   };
 
   const grouped = useMemo(() => {
@@ -162,7 +192,7 @@ function StaffPaymentsSection() {
   const handleStaffChange = (userId: string) => {
     const user = staff.find((s) => s.id === userId);
     const role = user?.role || 'TEACHER';
-    const salary = salaryFor(role);
+    const salary = user ? salaryFor(user) : SALARY_BY_ROLE[role] ?? DEFAULT_SALARY;
     setForm({ ...form, userId, amount: String(salary), description: `${role} salary` });
   };
 
@@ -171,14 +201,22 @@ function StaffPaymentsSection() {
     setSaving(true);
     setError('');
     try {
-      await api.post('/staff-payments', {
-        ...form,
+      const payload = {
         amount: Number(form.amount),
+        type: form.type,
+        term: form.term,
         year: Number(form.year),
         month: Number(form.month),
-        budgetId: form.budgetId || undefined,
-      });
+        description: form.description,
+        budgetId: form.budgetId || null,
+      };
+      if (editingPayment) {
+        await api.put(`/staff-payments/${editingPayment._id}`, payload);
+      } else {
+        await api.post('/staff-payments', { userId: form.userId, ...payload });
+      }
       setShowForm(false);
+      setEditingPayment(null);
       fetchData();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
@@ -186,6 +224,27 @@ function StaffPaymentsSection() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const saveSalary = async (salary: number | null) => {
+    if (!salaryMember) return;
+    setSavingSalary(true);
+    setError('');
+    try {
+      await api.put(`/users/staff/${salaryMember.id}/salary`, { salary });
+      setSalaryMember(null);
+      fetchData();
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      setError(e?.response?.data?.message || 'Failed to update salary');
+    } finally {
+      setSavingSalary(false);
+    }
+  };
+
+  const handleSalarySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveSalary(Number(salaryAmount));
   };
 
   const linkBudget = async (p: StaffPayment, budgetId: string) => {
@@ -252,6 +311,7 @@ function StaffPaymentsSection() {
               <tr>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Name</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Role</th>
+                <th className="text-left p-4 text-sm font-medium text-slate-500">Monthly Salary</th>
                 <th className="text-right p-4 text-sm font-medium text-slate-500">Amount</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Budget</th>
                 <th className="text-left p-4 text-sm font-medium text-slate-500">Status</th>
@@ -265,7 +325,7 @@ function StaffPaymentsSection() {
                     className="bg-slate-100 cursor-pointer select-none hover:bg-slate-200"
                     onClick={() => setOpen((prev) => ({ ...prev, [group.key]: !prev[group.key] }))}
                   >
-                    <td colSpan={6} className="px-4 py-2.5 text-sm font-semibold text-slate-700">
+                    <td colSpan={7} className="px-4 py-2.5 text-sm font-semibold text-slate-700">
                       <span className="inline-flex items-center gap-1">
                         <ChevronDown size={16} className={`transition-transform ${open[group.key] ? '' : '-rotate-90'}`} />
                         {group.label} ({group.members.length})
@@ -281,6 +341,18 @@ function StaffPaymentsSection() {
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${role === 'DOS' || role === 'DOD' ? 'bg-purple-100 text-purple-700' : role === 'BURSAR' ? 'bg-teal-100 text-teal-700' : 'bg-sky-100 text-sky-700'}`}>
                         {role}
                       </span>
+                    </td>
+                    <td className="p-4 text-sm text-slate-700">
+                      <div className="flex items-center gap-1.5">
+                        <span>{FMT(salaryFor(member))}</span>
+                        <button
+                          type="button"
+                          onClick={() => openEditSalary(member)}
+                          title="Edit monthly salary"
+                          aria-label={`Edit monthly salary for ${staffName(member)}`}
+                          className="p-1 rounded text-slate-400 hover:text-sky-600 hover:bg-sky-50"
+                        ><Pencil size={13} /></button>
+                      </div>
                     </td>
                     <td className="p-4 text-sm text-right font-medium text-slate-900">
                       {payment ? FMT(payment.amount) : <span className="font-normal italic text-amber-600">Not yet paid</span>}
@@ -312,7 +384,10 @@ function StaffPaymentsSection() {
                     </td>
                     <td className="p-4">
                       {payment ? (
-                        <button onClick={() => handleDelete(payment._id)} className="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                        <div className="flex items-center gap-2">
+                          <button onClick={() => openEditPayment(payment)} className="text-sky-600 hover:text-sky-800 text-sm font-medium">Edit</button>
+                          <button onClick={() => handleDelete(payment._id)} className="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                        </div>
                       ) : (
                         <button onClick={() => openAddFor(member)} className="text-sky-600 hover:text-sky-800 text-sm font-medium">Record</button>
                       )}
@@ -323,7 +398,7 @@ function StaffPaymentsSection() {
                 </Fragment>
               ))}
               {grouped.total === 0 && (
-                <tr><td colSpan={6} className="p-4 text-center text-sm text-slate-500">No staff found</td></tr>
+                <tr><td colSpan={7} className="p-4 text-center text-sm text-slate-500">No staff found</td></tr>
               )}
             </tbody>
           </table>
@@ -334,23 +409,29 @@ function StaffPaymentsSection() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4">
             <div className="flex items-center justify-between p-6 border-b border-slate-200">
-              <h2 className="text-lg font-semibold text-slate-900">New Payment</h2>
+              <h2 className="text-lg font-semibold text-slate-900">{editingPayment ? 'Edit Payment' : 'New Payment'}</h2>
               <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600"><X size={20} /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
                   <label className="block text-sm font-medium text-slate-700 mb-1">Staff Member</label>
-                  <select required value={form.userId} onChange={(e) => handleStaffChange(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                  <select required disabled={!!editingPayment} value={form.userId} onChange={(e) => handleStaffChange(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-500">
                     <option value="">Select staff</option>
                     {staff.map((s) => (
-                      <option key={s.id} value={s.id}>{staffName(s)} ({s.role} - {FMT(salaryFor(s.role))}/mo)</option>
+                      <option key={s.id} value={s.id}>{staffName(s)} ({s.role} - {FMT(salaryFor(s))}/mo)</option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Amount (RWF)</label>
                   <input type="number" required min="0" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Type</label>
+                  <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                    {['SALARY', 'BONUS', 'ALLOWANCE', 'DEDUCTION', 'OTHER'].map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Budget (optional)</label>
@@ -384,7 +465,40 @@ function StaffPaymentsSection() {
               </div>
               <div className="flex justify-end gap-3 pt-2">
                 <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200">Cancel</button>
-                <button type="submit" disabled={saving} className="px-4 py-2 bg-sky-600 text-white rounded-lg text-sm font-medium hover:bg-sky-700 disabled:opacity-50">{saving ? 'Saving...' : 'Create'}</button>
+                <button type="submit" disabled={saving} className="px-4 py-2 bg-sky-600 text-white rounded-lg text-sm font-medium hover:bg-sky-700 disabled:opacity-50">{saving ? 'Saving...' : editingPayment ? 'Update' : 'Create'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {salaryMember && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4">
+            <div className="flex items-center justify-between p-6 border-b border-slate-200">
+              <h2 className="text-lg font-semibold text-slate-900">Edit Monthly Salary</h2>
+              <button onClick={() => setSalaryMember(null)} className="text-slate-400 hover:text-slate-600"><X size={20} /></button>
+            </div>
+            <form onSubmit={handleSalarySubmit} className="p-6 space-y-4">
+              <p className="text-sm text-slate-600">
+                {staffName(salaryMember)} <span className="text-slate-400">({salaryMember.role})</span>
+              </p>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Monthly Salary (RWF)</label>
+                <input type="number" required min="0" value={salaryAmount} onChange={(e) => setSalaryAmount(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                <p className="text-xs text-slate-500 mt-1">
+                  Role default: {FMT(SALARY_BY_ROLE[salaryMember.role] ?? DEFAULT_SALARY)}/mo
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingSalary}
+                onClick={() => saveSalary(null)}
+                className="text-xs text-sky-600 hover:underline disabled:opacity-50"
+              >Reset to role default</button>
+              <div className="flex justify-end gap-3 pt-2">
+                <button type="button" onClick={() => setSalaryMember(null)} className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200">Cancel</button>
+                <button type="submit" disabled={savingSalary} className="px-4 py-2 bg-sky-600 text-white rounded-lg text-sm font-medium hover:bg-sky-700 disabled:opacity-50">{savingSalary ? 'Saving...' : 'Save Salary'}</button>
               </div>
             </form>
           </div>

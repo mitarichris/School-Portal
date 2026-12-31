@@ -6,6 +6,7 @@ export interface User {
   firstName: string;
   lastName: string;
   phone?: string;
+  salary?: number | null;
   role: Role;
   createdAt?: string;
   student?: Student;

@@ -4,6 +4,7 @@ import User from '../models/User';
 import Student from '../models/Student';
 import Teacher from '../models/Teacher';
 import Parent from '../models/Parent';
+import { AuthRequest } from '../middleware/auth';
 
 const VALID_ROLES = ['ADMIN', 'TEACHER', 'STUDENT', 'PARENT', 'DOS', 'DOD', 'BURSAR'];
 
@@ -117,12 +118,13 @@ export const getUsers = async (_req: Request, res: Response) => {
   }
 };
 
-export const getUser = async (req: Request, res: Response) => {
+export const getUser = async (req: AuthRequest, res: Response) => {
   try {
     const id = String(req.params.id);
     const user = await User.findById(id);
     if (!user) return res.status(404).json({ message: 'User not found' });
-    res.json({ user });
+    const canSeeSalary = req.user?.role === 'ADMIN' || req.user?.role === 'BURSAR' || req.user?.id === id;
+    res.json({ user: canSeeSalary ? user : { ...user.toObject(), salary: undefined } });
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
   }
@@ -183,9 +185,30 @@ export const getUsersByRole = async (req: Request, res: Response) => {
 export const getStaffUsers = async (_req: Request, res: Response) => {
   try {
     const users = await User.find({ role: { $in: ['TEACHER', 'DOS', 'DOD', 'BURSAR'] } })
-      .select('firstName lastName email role')
+      .select('firstName lastName email role salary')
       .sort({ role: 1, firstName: 1 });
     res.json({ users });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+export const updateStaffSalary = async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const { salary } = req.body;
+    const user = await User.findById(id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    if (!['TEACHER', 'DOS', 'DOD', 'BURSAR'].includes(user.role)) {
+      return res.status(400).json({ message: 'Salary can only be set for staff and teachers' });
+    }
+    const nextSalary = salary === null || salary === '' ? null : Number(salary);
+    if (nextSalary !== null && (!Number.isFinite(nextSalary) || nextSalary < 0)) {
+      return res.status(400).json({ message: 'Invalid salary amount' });
+    }
+    const updated = await User.findByIdAndUpdate(id, { salary: nextSalary }, { new: true })
+      .select('firstName lastName email role salary');
+    res.json({ user: updated });
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
   }
