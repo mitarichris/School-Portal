@@ -2,7 +2,7 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import DayOff from '../models/DayOff';
 import CalendarEvent, { CALENDAR_EVENT_CATEGORIES } from '../models/CalendarEvent';
-import { RWANDA_HOLIDAYS } from '../utils/holidays';
+import { getRwandaHolidaysForYear } from '../utils/holidays';
 
 export const getCalendar = async (req: AuthRequest, res: Response) => {
   try {
@@ -24,7 +24,7 @@ export const getCalendar = async (req: AuthRequest, res: Response) => {
 
     res.json({
       year,
-      holidays: RWANDA_HOLIDAYS.filter((h) => h.date.startsWith(`${year}-`)),
+      holidays: getRwandaHolidaysForYear(year),
       dayOffs,
       events,
     });
