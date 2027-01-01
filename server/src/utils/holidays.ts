@@ -130,13 +130,28 @@ export const ensureRwandaHolidays = async (
   startYear = 2026,
   endYear = 2060
 ): Promise<void> => {
+  const ops: {
+    updateOne: {
+      filter: { date: Date };
+      update: { $setOnInsert: { date: Date; reason: string } };
+      upsert: true;
+    };
+  }[] = [];
+
   for (let year = startYear; year <= endYear; year++) {
-    const holidays = getRwandaHolidaysForYear(year);
-    for (const h of holidays) {
+    for (const h of getRwandaHolidaysForYear(year)) {
       const [y, m, d] = h.date.split('-').map(Number);
       const date = new Date(y, m - 1, d);
-      // eslint-disable-next-line no-await-in-loop
-      await DayOff.updateOne({ date }, { $setOnInsert: { date, reason: h.reason } }, { upsert: true });
+      ops.push({
+        updateOne: {
+          filter: { date },
+          update: { $setOnInsert: { date, reason: h.reason } },
+          upsert: true,
+        },
+      });
     }
   }
+
+  // Single round-trip instead of hundreds of sequential writes.
+  if (ops.length > 0) await DayOff.bulkWrite(ops, { ordered: false });
 };

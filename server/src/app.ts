@@ -92,36 +92,47 @@ schoolhubApp.use((err: any, _req: express.Request, res: express.Response, _next:
 });
 
 let dbPromise: Promise<typeof mongoose> | null = null;
+let maintenanceStarted = false;
+
+// Runs once per process in the background so login/API requests never wait on it.
+const runPostConnectMaintenance = (): void => {
+  if (maintenanceStarted) return;
+  maintenanceStarted = true;
+
+  void (async () => {
+    try {
+      await ensureRwandaHolidays();
+    } catch (e) { console.log('Rwanda holidays seed skipped:', (e as Error).message); }
+    try {
+      const col = mongoose.connection.db!.collection('staffpayments');
+      const result = await col.updateMany(
+        { teacherId: { $exists: true } },
+        [{ $set: { userId: '$teacherId' } }, { $unset: 'teacherId' }]
+      );
+      if (result.modifiedCount > 0) console.log(`Migrated ${result.modifiedCount} staff payments from teacherId to userId`);
+    } catch (e) { console.log('Staff payment migration skipped:', (e as Error).message); }
+    try {
+      const missing = await Teacher.find({
+        $or: [{ phone: null }, { phone: '' }, { phone: { $regex: '^\\+267' } }],
+      });
+      for (const t of missing) {
+        // eslint-disable-next-line no-await-in-loop
+        t.phone = await generateUniquePhone();
+        // eslint-disable-next-line no-await-in-loop
+        await t.save();
+      }
+      if (missing.length > 0) console.log(`Assigned unique phone numbers to ${missing.length} teachers`);
+    } catch (e) { console.log('Teacher phone migration skipped:', (e as Error).message); }
+  })().catch((e) => console.log('Post-connect maintenance error:', (e as Error).message));
+};
 
 export const connectDB = (): Promise<typeof mongoose> => {
   if (!dbPromise) {
     dbPromise = mongoose
       .connect(process.env.DATABASE_URL!)
-      .then(async () => {
+      .then(() => {
         console.log('Connected to MongoDB');
-        try {
-          await ensureRwandaHolidays();
-        } catch (e) { console.log('Rwanda holidays seed skipped:', (e as Error).message); }
-        try {
-          const col = mongoose.connection.db!.collection('staffpayments');
-          const result = await col.updateMany(
-            { teacherId: { $exists: true } },
-            [{ $set: { userId: '$teacherId' } }, { $unset: 'teacherId' }]
-          );
-          if (result.modifiedCount > 0) console.log(`Migrated ${result.modifiedCount} staff payments from teacherId to userId`);
-        } catch (e) { console.log('Staff payment migration skipped:', (e as Error).message); }
-        try {
-          const missing = await Teacher.find({
-            $or: [{ phone: null }, { phone: '' }, { phone: { $regex: '^\\+267' } }],
-          });
-          for (const t of missing) {
-            // eslint-disable-next-line no-await-in-loop
-            t.phone = await generateUniquePhone();
-            // eslint-disable-next-line no-await-in-loop
-            await t.save();
-          }
-          if (missing.length > 0) console.log(`Assigned unique phone numbers to ${missing.length} teachers`);
-        } catch (e) { console.log('Teacher phone migration skipped:', (e as Error).message); }
+        runPostConnectMaintenance();
         return mongoose;
       })
       .catch((err) => {
