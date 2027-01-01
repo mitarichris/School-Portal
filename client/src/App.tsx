@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './context/useAuth'
 import { ProtectedRoute } from './components/common/ProtectedRoute'
+import WelcomeSplash from './components/common/WelcomeSplash'
 import { Layout } from './components/layout/Layout'
 import Login from './pages/auth/Login'
 import YearCalendar from './pages/calendar/YearCalendar'
@@ -123,7 +124,9 @@ function App() {
   const rootEl = useMemo(() => <Navigate to={user ? `/${user.role.toLowerCase()}/dashboard` : '/login'} />, [user])
 
   return (
-    <Routes>
+    <>
+      <WelcomeSplash />
+      <Routes>
       <Route path="/login" element={loginEl} />
 
       <Route element={layoutEl}>
@@ -190,7 +193,8 @@ function App() {
 
       <Route path="/" element={rootEl} />
       <Route path="*" element={wildcardEl} />
-    </Routes>
+      </Routes>
+    </>
   )
 }
 
